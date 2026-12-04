@@ -1,18 +1,18 @@
 {
  "schema": 2,
- "generated_utc": "2026-12-04T08:03:43Z",
+ "generated_utc": "2026-12-04T12:03:56Z",
  "poller": "A (a datacentre host in the EU; the home poller was retired on 3 Oct 2026)",
  "method": "built from each cycle's cycle.json, witness.json and ship.json in the poller's spool; coverage is the fraction of the last 24 h's minutes with a watcher heartbeat under 10 minutes old; a cadence hold is a manifest first-seen gap over 9 h; source bytes are the responses as served, stored bytes are the gzipped archive objects the shipper recorded; a block is the lowest in the cycle's own proof; a copy marked found later was located in the Wayback index afterwards and hashed against the record (probe P10)",
  "totals": {
-  "cycles": 297,
-  "complete": 296,
+  "cycles": 298,
+  "complete": 297,
   "attested": 296,
-  "witness_defects": 22,
-  "bytes_raw": 6741733031243,
+  "witness_defects": 23,
+  "bytes_raw": 6764297164059,
   "bytes_stored": 2771115161600,
-  "bytes_stored_local": 37040435200,
-  "bytes_stored_cold_only": 2734074726400,
-  "files": 3325514,
+  "bytes_stored_local": 27778611200,
+  "bytes_stored_cold_only": 2743336550400,
+  "files": 3336693,
   "cadence_holds": 26,
   "cadence_unobserved": 3
  },
@@ -58308,8 +58308,18 @@
   ],
   "latest": "cycle_1247e43e490f"
  },
- "catalogue_snapshots": 898,
+ "catalogue_snapshots": 900,
  "catalogue": [
+  {
+   "fetched_utc": "2026-12-04T11:29:37Z",
+   "records": 13052,
+   "sha12": "c46c89e5a070"
+  },
+  {
+   "fetched_utc": "2026-12-04T09:27:43Z",
+   "records": 13052,
+   "sha12": "142795d8a583"
+  },
   {
    "fetched_utc": "2026-12-04T07:24:16Z",
    "records": 13052,
@@ -58359,19 +58369,106 @@
    "fetched_utc": "2026-12-03T04:54:14Z",
    "records": 13052,
    "sha12": "9dbefb6624ef"
-  },
-  {
-   "fetched_utc": "2026-12-03T02:53:16Z",
-   "records": 13052,
-   "sha12": "8e557673d197"
-  },
-  {
-   "fetched_utc": "2026-12-03T00:52:56Z",
-   "records": 13052,
-   "sha12": "73870a66bd1a"
   }
  ],
  "cycles": [
+  {
+   "cycle": "cycle_dd3011e171c9",
+   "manifest_sha256": "dd3011e171c9ec64843feccfd1f8cb4b08e87b45d090b7836bce47585c30f7ca",
+   "first_seen_utc": "2026-12-04T11:43:47Z",
+   "status": "complete",
+   "files_listed": 11179,
+   "files_recorded": 11179,
+   "files_failed": 0,
+   "bytes_raw": 22564132816,
+   "wall_seconds": 811.8,
+   "merkle_root": "44eff2bb7114679e2ffc842d613003477a399ba9de5cae3c718d86f00ccd73a8",
+   "ots": {
+    "stamped": true,
+    "attested_block": null,
+    "proof": "proofs/dd3011e171c9/root.txt.ots"
+   },
+   "wayback": {
+    "attempted": true,
+    "manifest_verified": true,
+    "manifest_captured": true,
+    "manifest_error": null,
+    "samples_verified": 5,
+    "samples_total": 10,
+    "losses": 0,
+    "skipped": null,
+    "manifest_copy_url": "https://web.archive.org/web/20261204115935id_/https://api.starlink.com/public-files/ephemerides/MANIFEST.txt?cycle=dd3011e171c9",
+    "manifest_copy_sha256": "dd3011e171c9ec64843feccfd1f8cb4b08e87b45d090b7836bce47585c30f7ca",
+    "samples": [
+     {
+      "name": "MEME_100030_STARLINK-37845_3380437_Operational_1480653480_UNCLASSIFIED.txt",
+      "copy_url": "https://web.archive.org/web/20261204115943id_/https://api.starlink.com/public-files/ephemerides/MEME_100030_STARLINK-37845_3380437_Operational_1480653480_UNCLASSIFIED.txt",
+      "sha256_of_copy": "2ecda5f1291f0891f41539843424786435c6cbd412383393f7e6ea59468de8b8",
+      "verified": true
+     },
+     {
+      "name": "MEME_47730_STARLINK-2140_3380723_Operational_1480576980_UNCLASSIFIED.txt",
+      "copy_url": "https://web.archive.org/web/20261204115950id_/https://api.starlink.com/public-files/ephemerides/MEME_47730_STARLINK-2140_3380723_Operational_1480576980_UNCLASSIFIED.txt",
+      "sha256_of_copy": "98521c00b225284fff734d08d56ba4c8688f988e2f946d458c6fa051275d7e31",
+      "verified": true
+     },
+     {
+      "name": "MEME_52664_STARLINK-4070_3380708_Operational_1480662540_UNCLASSIFIED.txt",
+      "copy_url": null,
+      "sha256_of_copy": null,
+      "verified": false
+     },
+     {
+      "name": "MEME_54073_STARLINK-5146_3380658_Operational_1480661940_UNCLASSIFIED.txt",
+      "copy_url": null,
+      "sha256_of_copy": null,
+      "verified": false
+     },
+     {
+      "name": "MEME_55652_STARLINK-5487_3380652_Operational_1480661580_UNCLASSIFIED.txt",
+      "copy_url": "https://web.archive.org/web/20261204120003id_/https://api.starlink.com/public-files/ephemerides/MEME_55652_STARLINK-5487_3380652_Operational_1480661580_UNCLASSIFIED.txt",
+      "sha256_of_copy": "5d83338c16a5e4cb6eb384f0a33e76d60d47d60fe43fe52934770ffee29497f3",
+      "verified": true
+     },
+     {
+      "name": "MEME_64770_STARLINK-34618_3380526_Operational_1480656420_UNCLASSIFIED.txt",
+      "copy_url": "https://web.archive.org/web/20261204120018id_/https://api.starlink.com/public-files/ephemerides/MEME_64770_STARLINK-34618_3380526_Operational_1480656420_UNCLASSIFIED.txt",
+      "sha256_of_copy": "d02adf4f5b1776b965d90fa36b9eaa78038fd1ba71f5b5f7375ad9b3b3592eed",
+      "verified": true
+     },
+     {
+      "name": "MEME_66465_STARLINK-35448_3380514_Operational_1480655700_UNCLASSIFIED.txt",
+      "copy_url": "https://web.archive.org/web/20261204120027id_/https://api.starlink.com/public-files/ephemerides/MEME_66465_STARLINK-35448_3380514_Operational_1480655700_UNCLASSIFIED.txt",
+      "sha256_of_copy": "201a0491c9730c7b4483ba7657cc71ab4abe6bb340679e073779af04473790d7",
+      "verified": true
+     },
+     {
+      "name": "MEME_66544_STARLINK-35728_3380512_Operational_1480655580_UNCLASSIFIED.txt",
+      "copy_url": null,
+      "sha256_of_copy": null,
+      "verified": false
+     },
+     {
+      "name": "MEME_66980_STARLINK-36086_3380503_Operational_1480655040_UNCLASSIFIED.txt",
+      "copy_url": null,
+      "sha256_of_copy": null,
+      "verified": false
+     },
+     {
+      "name": "MEME_67188_STARLINK-35675_3380511_Operational_1480655520_UNCLASSIFIED.txt",
+      "copy_url": null,
+      "sha256_of_copy": null,
+      "verified": false
+     }
+    ]
+   },
+   "storage": {
+    "bytes_stored": 0,
+    "storage_class": null,
+    "local_files": true,
+    "deleted_locally_utc": null
+   }
+  },
   {
    "cycle": "cycle_1247e43e490f",
    "manifest_sha256": "1247e43e490f62ffa57eac6d99dd5fa7b7c7ff321b5a3abc21b80f51f803c0ab",
@@ -58756,8 +58853,8 @@
    "storage": {
     "bytes_stored": 9261824000,
     "storage_class": "DEEP_ARCHIVE",
-    "local_files": true,
-    "deleted_locally_utc": null
+    "local_files": false,
+    "deleted_locally_utc": "2026-12-04T11:17:09Z"
    }
   },
   {
