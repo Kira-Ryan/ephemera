@@ -1,24 +1,236 @@
 {
  "schema": 2,
- "generated_utc": "2026-12-05T20:05:37Z",
+ "generated_utc": "2026-12-06T00:05:41Z",
  "poller": "A (a datacentre host in the EU; the home poller was retired on 3 Oct 2026)",
  "method": "built from each cycle's cycle.json, witness.json and ship.json in the poller's spool; coverage is the fraction of the last 24 h's minutes with a watcher heartbeat under 10 minutes old; a cadence hold is a manifest first-seen gap over 9 h; source bytes are the responses as served, stored bytes are the gzipped archive objects the shipper recorded; a block is the lowest in the cycle's own proof; a copy marked found later was located in the Wayback index afterwards and hashed against the record (probe P10)",
  "totals": {
-  "cycles": 300,
-  "complete": 299,
-  "attested": 299,
+  "cycles": 301,
+  "complete": 300,
+  "attested": 300,
   "witness_defects": 22,
-  "bytes_raw": 6809415517673,
-  "bytes_stored": 2798893824000,
-  "bytes_stored_local": 9257799680,
+  "bytes_raw": 6831970665024,
+  "bytes_stored": 2808151316480,
+  "bytes_stored_local": 18515292160,
   "bytes_stored_cold_only": 2789636024320,
-  "files": 3359048,
-  "cadence_holds": 26,
+  "files": 3370224,
+  "cadence_holds": 27,
   "cadence_unobserved": 3
  },
  "coverage_24h": 1.0,
  "visibility": {
   "reports": [
+   {
+    "cycle": "cycle_2fef46955f22",
+    "first_seen_utc": "2026-12-05T20:26:21Z",
+    "as_of": "2026-12-05T21:01:23Z",
+    "method": "Public element set (Space-Track gp snapshot) propagated with SGP4 (skyfield 1.55, python-sgp4 2.27; TEME to GCRS by Skyfield, taken as J2000) and differenced against the operator-published trajectory (EME2000) at the file's own record epochs every 360 min. Distance in km; components in the operator's radial/in-track/cross-track frame; altitude is geocentric radius minus 6378.137 km; element age is evaluation epoch minus element-set epoch, signed. A comparison beyond 1000 km is counted as lost: the public set is not on the file's trajectory at all. at_file_start takes each satellite once, at the first epoch of its own file, which is the only cut comparable between cycles. Both inputs are predictions; the operator's includes planned trajectory changes the public set cannot know about.",
+    "eval_step_min": 360.0,
+    "snapshot": "20261205T200936Z_0ba8e007f780",
+    "snapshot_fetched_utc": "2026-12-05T20:09:36Z",
+    "snapshot_relation": "before_cycle",
+    "catalogue_sets": 13052,
+    "counts": {
+     "files": 11176,
+     "scored": 11176,
+     "no_public_set": 0,
+     "uncatalogued": 0,
+     "decayed_set": 0,
+     "propagation_failed": 0,
+     "unreadable": 0,
+     "corrupt": 0
+    },
+    "overall": {
+     "n": 143390,
+     "median_km": 17.942,
+     "p90_km": 152.213,
+     "mean_age_h": 39.3,
+     "median_age_h": 39.05,
+     "within_km": {
+      "1": 0.0796,
+      "10": 0.3948,
+      "30": 0.5862
+     },
+     "lost": 1860,
+     "lost_fraction": 0.013
+    },
+    "at_file_start": {
+     "median_km": 1.716,
+     "p90_km": 8.061,
+     "mean_age_h": 3.61,
+     "median_age_h": 1.75,
+     "within_km": {
+      "1": 0.3295,
+      "10": 0.9222,
+      "30": 0.9721
+     },
+     "lost": 6,
+     "lost_fraction": 0.0005,
+     "satellites": 11176
+    },
+    "catalogue_age": {
+     "sets": 11176,
+     "mean_h": 12.4,
+     "median_h": 10.43,
+     "p90_h": 19.76,
+     "over_72h": 4
+    },
+    "by_age": [
+     {
+      "bin": "set newer than epoch",
+      "n": 4862,
+      "median_km": 1.32,
+      "p90_km": 6.359,
+      "mean_age_h": -2.71,
+      "median_age_h": -2.75,
+      "within_km": {
+       "1": 0.3941,
+       "10": 0.9459,
+       "30": 0.9817
+      },
+      "lost": 1,
+      "lost_fraction": 0.0002
+     },
+     {
+      "bin": "0-6 h",
+      "n": 7358,
+      "median_km": 1.404,
+      "p90_km": 5.198,
+      "mean_age_h": 3.2,
+      "median_age_h": 3.21,
+      "within_km": {
+       "1": 0.3786,
+       "10": 0.9658,
+       "30": 0.9923
+      },
+      "lost": 2,
+      "lost_fraction": 0.0003
+     },
+     {
+      "bin": "6-12 h",
+      "n": 10439,
+      "median_km": 3.168,
+      "p90_km": 11.289,
+      "mean_age_h": 9.13,
+      "median_age_h": 9.15,
+      "within_km": {
+       "1": 0.204,
+       "10": 0.875,
+       "30": 0.9758
+      },
+      "lost": 4,
+      "lost_fraction": 0.0004
+     },
+     {
+      "bin": "12-24 h",
+      "n": 21679,
+      "median_km": 9.416,
+      "p90_km": 31.45,
+      "mean_age_h": 18.07,
+      "median_age_h": 18.02,
+      "within_km": {
+       "1": 0.0957,
+       "10": 0.518,
+       "30": 0.8917
+      },
+      "lost": 21,
+      "lost_fraction": 0.001
+     },
+     {
+      "bin": "24-48 h",
+      "n": 43888,
+      "median_km": 28.352,
+      "p90_km": 110.916,
+      "mean_age_h": 36.07,
+      "median_age_h": 36.03,
+      "within_km": {
+       "1": 0.0399,
+       "10": 0.2963,
+       "30": 0.5192
+      },
+      "lost": 155,
+      "lost_fraction": 0.0035
+     },
+     {
+      "bin": "48-72 h",
+      "n": 43332,
+      "median_km": 73.496,
+      "p90_km": 339.123,
+      "mean_age_h": 60.04,
+      "median_age_h": 59.96,
+      "within_km": {
+       "1": 0.0142,
+       "10": 0.2022,
+       "30": 0.3377
+      },
+      "lost": 1274,
+      "lost_fraction": 0.0294
+     },
+     {
+      "bin": "over 72 h",
+      "n": 11832,
+      "median_km": 71.785,
+      "p90_km": 240.632,
+      "mean_age_h": 80.56,
+      "median_age_h": 77.75,
+      "within_km": {
+       "1": 0.0121,
+       "10": 0.235,
+       "30": 0.4265
+      },
+      "lost": 403,
+      "lost_fraction": 0.0341
+     }
+    ],
+    "by_shell": [
+     {
+      "bin": "under 400 km",
+      "n": 15483,
+      "median_km": 59.398,
+      "p90_km": 782.876,
+      "mean_age_h": 37.02,
+      "median_age_h": 35.37,
+      "within_km": {
+       "1": 0.0818,
+       "10": 0.3016,
+       "30": 0.4265
+      },
+      "lost": 908,
+      "lost_fraction": 0.0586
+     },
+     {
+      "bin": "400-500 km",
+      "n": 127004,
+      "median_km": 16.566,
+      "p90_km": 124.037,
+      "mean_age_h": 39.6,
+      "median_age_h": 39.4,
+      "within_km": {
+       "1": 0.079,
+       "10": 0.4051,
+       "30": 0.6043
+      },
+      "lost": 932,
+      "lost_fraction": 0.0073
+     },
+     {
+      "bin": "500-600 km",
+      "n": 903,
+      "median_km": 8.134,
+      "p90_km": 122.745,
+      "mean_age_h": 35.54,
+      "median_age_h": 34.21,
+      "within_km": {
+       "1": 0.1362,
+       "10": 0.5449,
+       "30": 0.7796
+      },
+      "lost": 20,
+      "lost_fraction": 0.0221
+     }
+    ],
+    "pack": "globe_2fef46955f22.json",
+    "pack_url": "https://packs.ephemera.space/globe/2fef46955f22.json"
+   },
    {
     "cycle": "cycle_02b70851efa5",
     "first_seen_utc": "2026-12-05T04:11:27Z",
@@ -58942,10 +59154,20 @@
     "pack_url": "https://packs.ephemera.space/globe/513b92c4683e.json"
    }
   ],
-  "latest": "cycle_02b70851efa5"
+  "latest": "cycle_2fef46955f22"
  },
- "catalogue_snapshots": 911,
+ "catalogue_snapshots": 913,
  "catalogue": [
+  {
+   "fetched_utc": "2026-12-05T22:13:17Z",
+   "records": 13052,
+   "sha12": "0a97b8dbb751"
+  },
+  {
+   "fetched_utc": "2026-12-05T20:09:36Z",
+   "records": 13052,
+   "sha12": "0ba8e007f780"
+  },
   {
    "fetched_utc": "2026-12-05T18:07:46Z",
    "records": 13052,
@@ -58995,19 +59217,106 @@
    "fetched_utc": "2026-12-04T21:40:43Z",
    "records": 13052,
    "sha12": "8700eea9fdb9"
-  },
-  {
-   "fetched_utc": "2026-12-04T19:40:24Z",
-   "records": 13052,
-   "sha12": "630b655ea3f8"
-  },
-  {
-   "fetched_utc": "2026-12-04T11:29:37Z",
-   "records": 13052,
-   "sha12": "c46c89e5a070"
   }
  ],
  "cycles": [
+  {
+   "cycle": "cycle_2fef46955f22",
+   "manifest_sha256": "2fef46955f226482399e708a48ec66d7f05e76541802183b4cdbd242e8f69c07",
+   "first_seen_utc": "2026-12-05T20:26:21Z",
+   "status": "complete",
+   "files_listed": 11176,
+   "files_recorded": 11176,
+   "files_failed": 0,
+   "bytes_raw": 22555147351,
+   "wall_seconds": 812.8,
+   "merkle_root": "9653ca1a1421e4a395d8f02c66fd8a5ddca1bbfb03383d954396ce4c498186c6",
+   "ots": {
+    "stamped": true,
+    "attested_block": 978935,
+    "proof": "proofs/2fef46955f22/root.txt.ots"
+   },
+   "wayback": {
+    "attempted": true,
+    "manifest_verified": true,
+    "manifest_captured": true,
+    "manifest_error": null,
+    "samples_verified": 10,
+    "samples_total": 10,
+    "losses": 0,
+    "skipped": null,
+    "manifest_copy_url": "https://web.archive.org/web/20261205204119id_/https://api.starlink.com/public-files/ephemerides/MANIFEST.txt?cycle=2fef46955f22",
+    "manifest_copy_sha256": "2fef46955f226482399e708a48ec66d7f05e76541802183b4cdbd242e8f69c07",
+    "samples": [
+     {
+      "name": "MEME_57415_STARLINK-30208_3391152_Operational_1480765980_UNCLASSIFIED.txt",
+      "copy_url": "https://web.archive.org/web/20261205204129id_/https://api.starlink.com/public-files/ephemerides/MEME_57415_STARLINK-30208_3391152_Operational_1480765980_UNCLASSIFIED.txt",
+      "sha256_of_copy": "d34e50e31e269fd242c0510f388748053786617938830ab587323d69db2e7c06",
+      "verified": true
+     },
+     {
+      "name": "MEME_57681_STARLINK-30273_3391154_Operational_1480766100_UNCLASSIFIED.txt",
+      "copy_url": "https://web.archive.org/web/20261205204140id_/https://api.starlink.com/public-files/ephemerides/MEME_57681_STARLINK-30273_3391154_Operational_1480766100_UNCLASSIFIED.txt",
+      "sha256_of_copy": "bcaf4d83b6dcacecf3d6e01b35d84cb8acacca32b04db78b3fd0aa20ab53864a",
+      "verified": true
+     },
+     {
+      "name": "MEME_58437_STARLINK-30869_3391143_Operational_1480765440_UNCLASSIFIED.txt",
+      "copy_url": "https://web.archive.org/web/20261205204813id_/https://api.starlink.com/public-files/ephemerides/MEME_58437_STARLINK-30869_3391143_Operational_1480765440_UNCLASSIFIED.txt",
+      "sha256_of_copy": "92ea1723588ba12c9872f4aea83da2a72db6bd7d5acaf8733ab561fc3462c63b",
+      "verified": true
+     },
+     {
+      "name": "MEME_58446_STARLINK-30975_3391141_Operational_1480765320_UNCLASSIFIED.txt",
+      "copy_url": "https://web.archive.org/web/20261205204825id_/https://api.starlink.com/public-files/ephemerides/MEME_58446_STARLINK-30975_3391141_Operational_1480765320_UNCLASSIFIED.txt",
+      "sha256_of_copy": "bc7c483c4e10fdcacd3dac2e0876d8552efd44fe86579ec3935aaf232f398940",
+      "verified": true
+     },
+     {
+      "name": "MEME_59700_STARLINK-32092_3391125_Operational_1480764360_UNCLASSIFIED.txt",
+      "copy_url": "https://web.archive.org/web/20261205204205id_/https://api.starlink.com/public-files/ephemerides/MEME_59700_STARLINK-32092_3391125_Operational_1480764360_UNCLASSIFIED.txt",
+      "sha256_of_copy": "22d80368004c81a7e665c8e0698d1e8d7225af0c52fefabd3d41ce63f007bd05",
+      "verified": true
+     },
+     {
+      "name": "MEME_60358_STARLINK-32287_3391120_Operational_1480764060_UNCLASSIFIED.txt",
+      "copy_url": "https://web.archive.org/web/20261205204217id_/https://api.starlink.com/public-files/ephemerides/MEME_60358_STARLINK-32287_3391120_Operational_1480764060_UNCLASSIFIED.txt",
+      "sha256_of_copy": "8a4c7c7d8afc4531f8bb97034bdf70c0e922a9a383d8fedab32c2e7eac2c54ba",
+      "verified": true
+     },
+     {
+      "name": "MEME_64307_STARLINK-34380_3391100_Operational_1480762860_UNCLASSIFIED.txt",
+      "copy_url": "https://web.archive.org/web/20261205204228id_/https://api.starlink.com/public-files/ephemerides/MEME_64307_STARLINK-34380_3391100_Operational_1480762860_UNCLASSIFIED.txt",
+      "sha256_of_copy": "2c7786803913c0fdd2a112799098482c2ab860589faa021f17634d3eab5d2f00",
+      "verified": true
+     },
+     {
+      "name": "MEME_65459_STARLINK-34867_3391053_Operational_1480762440_UNCLASSIFIED.txt",
+      "copy_url": "https://web.archive.org/web/20261205204839id_/https://api.starlink.com/public-files/ephemerides/MEME_65459_STARLINK-34867_3391053_Operational_1480762440_UNCLASSIFIED.txt",
+      "sha256_of_copy": "3596e6c68740859955932ab0382d12734645610e6e97c0072c4c477972314b87",
+      "verified": true
+     },
+     {
+      "name": "MEME_66326_STARLINK-35479_3391044_Operational_1480761900_UNCLASSIFIED.txt",
+      "copy_url": "https://web.archive.org/web/20261205205409id_/https://api.starlink.com/public-files/ephemerides/MEME_66326_STARLINK-35479_3391044_Operational_1480761900_UNCLASSIFIED.txt",
+      "sha256_of_copy": "b8f04ab3fd5e11a4654802031ce0bcbae995d4e361203a88aa4afe90fd1fc2ce",
+      "verified": true
+     },
+     {
+      "name": "MEME_68095_STARLINK-36790_3391022_Operational_1480760580_UNCLASSIFIED.txt",
+      "copy_url": "https://web.archive.org/web/20261205205422id_/https://api.starlink.com/public-files/ephemerides/MEME_68095_STARLINK-36790_3391022_Operational_1480760580_UNCLASSIFIED.txt",
+      "sha256_of_copy": "9219c75e54bf72589388fa291596b44d17f2ee67a6f4e09f8c8f18c85093ffa7",
+      "verified": true
+     }
+    ]
+   },
+   "storage": {
+    "bytes_stored": 9257492480,
+    "storage_class": "DEEP_ARCHIVE",
+    "local_files": true,
+    "deleted_locally_utc": null
+   }
+  },
   {
    "cycle": "cycle_02b70851efa5",
    "manifest_sha256": "02b70851efa50ba3895336f8de8600bd0c21cc1ffc535b041a52f854b2477354",
@@ -87899,6 +88208,15 @@
   }
  ],
  "daily_roots": [
+  {
+   "date": "2026-12-05",
+   "merkle_root": "503b2e726f7b9fa3dff5bf6fe44faec2dded8f7df21ee8fdb35af31c1e114bf1",
+   "built_utc": "2026-12-06T00:01:47Z",
+   "leaves": 2,
+   "excluded": [],
+   "attested_block": null,
+   "proof": "proofs/daily/2026-12-05/root.txt.ots"
+  },
   {
    "date": "2026-12-04",
    "merkle_root": "254b37f3254e60ccf0daf9db152560e6627326a52530a9a9a232bd6c71913e26",
