@@ -1,6 +1,6 @@
 {
  "schema": 2,
- "generated_utc": "2026-12-14T20:19:30Z",
+ "generated_utc": "2026-12-15T00:19:37Z",
  "poller": "A (a datacentre host in the EU; the home poller was retired on 3 Oct 2026)",
  "method": "built from each cycle's cycle.json, witness.json and ship.json in the poller's spool; coverage is the fraction of the last 24 h's minutes with a watcher heartbeat under 10 minutes old; a cadence hold is a manifest first-seen gap over 9 h; source bytes are the responses as served, stored bytes are the gzipped archive objects the shipper recorded; a block is the lowest in the cycle's own proof; a copy marked found later was located in the Wayback index afterwards and hashed against the record (probe P10)",
  "totals": {
@@ -64700,8 +64700,18 @@
   ],
   "latest": "cycle_486464453127"
  },
- "catalogue_snapshots": 1007,
+ "catalogue_snapshots": 1009,
  "catalogue": [
+  {
+   "fetched_utc": "2026-12-14T22:46:47Z",
+   "records": 13052,
+   "sha12": "833564689217"
+  },
+  {
+   "fetched_utc": "2026-12-14T20:42:26Z",
+   "records": 13052,
+   "sha12": "c8aa9a663992"
+  },
   {
    "fetched_utc": "2026-12-14T18:39:47Z",
    "records": 10773,
@@ -64751,16 +64761,6 @@
    "fetched_utc": "2026-12-13T22:17:06Z",
    "records": 13052,
    "sha12": "88b4365baa1a"
-  },
-  {
-   "fetched_utc": "2026-12-13T20:14:36Z",
-   "records": 13052,
-   "sha12": "e403fdc5dc99"
-  },
-  {
-   "fetched_utc": "2026-12-13T18:11:46Z",
-   "records": 13052,
-   "sha12": "3ea5d8590276"
   }
  ],
  "cycles": [
@@ -96310,6 +96310,15 @@
   }
  ],
  "daily_roots": [
+  {
+   "date": "2026-12-14",
+   "merkle_root": "3d3c901ef0ad951ebff8b0b453cf1830b30231e8458c60f05e4535f8f4609298",
+   "built_utc": "2026-12-15T00:04:26Z",
+   "leaves": 3,
+   "excluded": [],
+   "attested_block": null,
+   "proof": "proofs/daily/2026-12-14/root.txt.ots"
+  },
   {
    "date": "2026-12-13",
    "merkle_root": "86821abf1463ad3ec6dec2f7ee9b5816285afd1715edb494913a2c1bc1efaf7a",
