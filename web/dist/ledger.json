@@ -1,12 +1,12 @@
 {
  "schema": 2,
- "generated_utc": "2026-12-15T20:20:38Z",
+ "generated_utc": "2026-12-16T00:20:47Z",
  "poller": "A (a datacentre host in the EU; the home poller was retired on 3 Oct 2026)",
  "method": "built from each cycle's cycle.json, witness.json and ship.json in the poller's spool; coverage is the fraction of the last 24 h's minutes with a watcher heartbeat under 10 minutes old; a cadence hold is a manifest first-seen gap over 9 h; source bytes are the responses as served, stored bytes are the gzipped archive objects the shipper recorded; a block is the lowest in the cycle's own proof; a copy marked found later was located in the Wayback index afterwards and hashed against the record (probe P10)",
  "totals": {
   "cycles": 331,
   "complete": 330,
-  "attested": 329,
+  "attested": 330,
   "witness_defects": 24,
   "bytes_raw": 7507324590263,
   "bytes_stored": 3085574236160,
@@ -65336,8 +65336,18 @@
   ],
   "latest": "cycle_71837da27f75"
  },
- "catalogue_snapshots": 1017,
+ "catalogue_snapshots": 1019,
  "catalogue": [
+  {
+   "fetched_utc": "2026-12-15T23:22:37Z",
+   "records": 13052,
+   "sha12": "fecf2c70f2b0"
+  },
+  {
+   "fetched_utc": "2026-12-15T21:17:30Z",
+   "records": 13052,
+   "sha12": "99e176211bc5"
+  },
   {
    "fetched_utc": "2026-12-15T15:09:46Z",
    "records": 13052,
@@ -65387,16 +65397,6 @@
    "fetched_utc": "2026-12-14T20:42:26Z",
    "records": 13052,
    "sha12": "c8aa9a663992"
-  },
-  {
-   "fetched_utc": "2026-12-14T18:39:47Z",
-   "records": 10773,
-   "sha12": "0b9cbe4849f0"
-  },
-  {
-   "fetched_utc": "2026-12-14T16:37:46Z",
-   "records": 13052,
-   "sha12": "7db6e4677c41"
   }
  ],
  "cycles": [
@@ -65413,7 +65413,7 @@
    "merkle_root": "4f9a92df716870352655e54ed65e4e68ce58278d2839f51b2b30ea38aa3c9cd7",
    "ots": {
     "stamped": true,
-    "attested_block": null,
+    "attested_block": 980313,
     "proof": "proofs/71837da27f75/root.txt.ots"
    },
    "wayback": {
@@ -97237,6 +97237,15 @@
   }
  ],
  "daily_roots": [
+  {
+   "date": "2026-12-15",
+   "merkle_root": "58ed4af29c61ea686b066b49d423d3efb9d83e2ce3447c2640936e6d26ec66af",
+   "built_utc": "2026-12-16T00:01:12Z",
+   "leaves": 3,
+   "excluded": [],
+   "attested_block": null,
+   "proof": "proofs/daily/2026-12-15/root.txt.ots"
+  },
   {
    "date": "2026-12-14",
    "merkle_root": "3d3c901ef0ad951ebff8b0b453cf1830b30231e8458c60f05e4535f8f4609298",
