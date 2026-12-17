@@ -254,7 +254,7 @@
   <header class="masthead">
     <svg class="mark" width="40" height="40" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><g fill="none" stroke="#ffb347" stroke-width="8"><path d="M40.60 11.75A22 22 0 0 0 11.46 24.12"/><path d="M10.00 31.62A22 22 0 0 0 32.38 54.00" opacity="0.52"/><path d="M39.88 52.54A22 22 0 0 0 52.25 23.40" opacity="0.26"/></g><circle cx="47.56" cy="16.44" r="6" fill="#ffb347"/><rect x="24" y="24" width="16" height="16" fill="#ffb347"/></svg>
     <h1><a href="../">Ephemera</a></h1>
-    <span class="where">ephemera.space<br>built 2026-12-16 20:21 UTC</span>
+    <span class="where">ephemera.space<br>built 2026-12-17 00:21 UTC</span>
   </header>
   <p class="standfirst">An archive of the public Starlink ephemerides, hashed and anchored in Bitcoin, with a daily measure of what the public satellite catalogue can see.</p>
 
@@ -268,15 +268,15 @@
 </nav>
   <header class="z-full section" id="check">
     <h2>Check it yourself</h2>
-    <p class="stamp">Cycle <b>a1afde42df15</b>, block 980400. As of 2026-12-16 20:21 UTC.</p>
+    <p class="stamp">Cycle <b>816123519ff7</b>, block 980455. As of 2026-12-17 00:21 UTC.</p>
   </header>
   <div class="z-prose">
     <p>None of this is worth anything if you have to take my word for it. Here is what you can run right now, and
-    what still needs data this site does not publish yet. I would rather say which is which. Cycle a1afde42df15 was first seen 2026-12-16 10:46 UTC and is not the newest one. It is the most recent cycle with a Bitcoin attestation, a published proof and a verified independent copy; cycles since then do not have all of these yet.</p>
+    what still needs data this site does not publish yet. I would rather say which is which.</p>
     <p><b>Fetch an independent copy and hash it.</b> Each cycle's file list is pushed into the Wayback Machine soon
-    after it is caught, so a copy exists that I do not control. For cycle <span class="mono">a1afde42df15</span>
-    that copy is <a href="https://web.archive.org/web/20261216110509id_/https://api.starlink.com/public-files/ephemerides/MANIFEST.txt?cycle=a1afde42df15">here</a>, and its SHA-256 is
-    <code>a1afde42df151fcbc4d343ebadb87aeadaac2188c4cacbac03a2c689c4e7cff4</code>. Download it, hash it, and you have checked that the list of
+    after it is caught, so a copy exists that I do not control. For cycle <span class="mono">816123519ff7</span>
+    that copy is <a href="https://web.archive.org/web/20261216193800id_/https://api.starlink.com/public-files/ephemerides/MANIFEST.txt?cycle=816123519ff7">here</a>, and its SHA-256 is
+    <code>816123519ff72eca2697bd4dd56a0f686b4497415cf9f07c1dd3c7c4e8904cbe</code>. Download it, hash it, and you have checked that the list of
     files I claim to have caught is the list the source was actually serving. The Wayback Machine sends the copy
     gzip-encoded whether you ask or not, and plain curl does not unpack it, so use
     <code>curl -s --compressed URL | sha256sum</code>. Ten files from each cycle are copied the same way, and every copy
@@ -287,35 +287,35 @@
     has no final newline). Each result is a position in the list, counting from zero. Skip any repeat until you have
     ten, and you get the same ten names this site published.</p>
     <p><b>Check the timestamp.</b> Each cycle root is stamped through OpenTimestamps. Put this cycle's
-    <a href="../proofs/a1afde42df15/root.txt">root.txt</a> and <a href="../proofs/a1afde42df15/root.txt.ots">root.txt.ots</a> in one
+    <a href="../proofs/816123519ff7/root.txt">root.txt</a> and <a href="../proofs/816123519ff7/root.txt.ots">root.txt.ots</a> in one
     folder and run <code>ots verify root.txt.ots</code> against a Bitcoin node. It shows this cycle's root committed in
-    block 980400, which fixes the latest moment it could have been written. Without a node,
+    block 980455, which fixes the latest moment it could have been written. Without a node,
     <code>ots info root.txt.ots</code> prints the block and its Merkle root to compare on any block explorer. Nobody,
     including me, can move a root backwards once it is in a block. Every cycle's proof is linked from its row on
     <a href="../archive/">the archive page</a>.</p>
     <p class="fine">What you cannot do from this page alone is rebuild the Merkle root, because that needs the SHA-256
-    of every one of the 11,148 files in the cycle and this site publishes the summary rather than the
+    of every one of the 11,147 files in the cycle and this site publishes the summary rather than the
     full digest list. Those digests are not published yet. The root file is 64 lowercase hexadecimal characters and one
     line feed, 65 bytes. The construction is the plain one: leaves are the file digests in manifest order, adjacent pairs
     are hashed as SHA-256 of the two digests joined end to end, and an odd trailing node is paired with a copy of itself.</p>
   </div>
   <aside class="z-side note">
-    <h3>The kit for cycle a1afde42df15</h3>
+    <h3>The kit for cycle 816123519ff7</h3>
     <ul>
-      <li>manifest copy: <a href="https://web.archive.org/web/20261216110509id_/https://api.starlink.com/public-files/ephemerides/MANIFEST.txt?cycle=a1afde42df15">web.archive.org</a></li>
-      <li>SHA-256 of the copy: <code>a1afde42df151fcbc4d343ebadb87aeadaac2188c4cacbac03a2c689c4e7cff4</code></li>
-      <li>Bitcoin block: 980400</li>
-      <li>proof: <a href="../proofs/a1afde42df15/root.txt">root.txt</a>, <a href="../proofs/a1afde42df15/root.txt.ots">root.txt.ots</a></li>
-      <li>files in the cycle: 11,148</li>
-      <li>root: <code>c4fdf651a7a9ccb9a3a4810432f26918709d99b476a49ad82b55c5d2886e0fb5</code></li>
-      <li>first seen: 2026-12-16 10:46 UTC</li>
-      <li><a href="../archive/#c-a1afde42df15">its row on the archive page</a></li>
+      <li>manifest copy: <a href="https://web.archive.org/web/20261216193800id_/https://api.starlink.com/public-files/ephemerides/MANIFEST.txt?cycle=816123519ff7">web.archive.org</a></li>
+      <li>SHA-256 of the copy: <code>816123519ff72eca2697bd4dd56a0f686b4497415cf9f07c1dd3c7c4e8904cbe</code></li>
+      <li>Bitcoin block: 980455</li>
+      <li>proof: <a href="../proofs/816123519ff7/root.txt">root.txt</a>, <a href="../proofs/816123519ff7/root.txt.ots">root.txt.ots</a></li>
+      <li>files in the cycle: 11,147</li>
+      <li>root: <code>9330c2a57cc3a9f73aa0932663b3a58eddc71e0390025da6c77ad3231d4b4b85</code></li>
+      <li>first seen: 2026-12-16 19:00 UTC</li>
+      <li><a href="../archive/#c-816123519ff7">its row on the archive page</a></li>
     </ul>
   </aside>
 
   <header class="z-full section" id="data">
     <h2>Data, licence and citation</h2>
-    <p class="stamp">As of 2026-12-16 20:21 UTC.</p>
+    <p class="stamp">As of 2026-12-17 00:21 UTC.</p>
   </header>
   <div class="z-prose">
     <ul>
@@ -342,7 +342,7 @@
     sets come from Space-Track.org and are redistributed
     under Space-Track's blanket approval for basic space situational awareness data, with citation.</p>
     <p class="fine"><b>Citation.</b> Ryan, K. (2026). <i>Ephemera: an archive of the public Starlink ephemerides and a
-    daily measure of public catalogue visibility.</i> https://ephemera.space, retrieved 2026-12-16 20:21 UTC.</p>
+    daily measure of public catalogue visibility.</i> https://ephemera.space, retrieved 2026-12-17 00:21 UTC.</p>
   </div>
 
   <footer class="z-full colophon">
@@ -353,10 +353,10 @@
       <a href="https://www.linkedin.com/in/kira-ryan/">linkedin.com/in/kira-ryan</a></p>
     </div>
     <div class="build">
-      <p>Built 2026-12-16 20:21 UTC from <a href="../ledger.json">ledger.json</a>. Every figure on this page
+      <p>Built 2026-12-17 00:21 UTC from <a href="../ledger.json">ledger.json</a>. Every figure on this page
       carries the time it was true at.</p>
       <p>Cite as: Ryan, K. (2026). Ephemera: an archive of the public Starlink ephemerides and a daily measure
-      of public catalogue visibility. https://ephemera.space, retrieved 2026-12-16 20:21 UTC.</p>
+      of public catalogue visibility. https://ephemera.space, retrieved 2026-12-17 00:21 UTC.</p>
     </div>
     <div class="caveats"><p>Operator ephemerides are predictions, not observations. Starlink is the only operator with public covariance; other operators enter via CelesTrak SupGP without covariance. Public GP data is too noisy to test sub-metre covariance; the self-consistency scoreboard measures prediction-versus-later-prediction. That scoreboard is not built yet. Inputs are archived by this project and witnessed by OpenTimestamps and the Wayback Machine; they are not re-fetchable from the source after one cycle. Gapped or lost items are printed, never hidden.</p></div>
   </footer>

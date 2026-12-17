@@ -1,12 +1,12 @@
 {
  "schema": 2,
- "generated_utc": "2026-12-16T20:21:20Z",
+ "generated_utc": "2026-12-17T00:21:28Z",
  "poller": "A (a datacentre host in the EU; the home poller was retired on 3 Oct 2026)",
  "method": "built from each cycle's cycle.json, witness.json and ship.json in the poller's spool; coverage is the fraction of the last 24 h's minutes with a watcher heartbeat under 10 minutes old; a cadence hold is a manifest first-seen gap over 9 h; source bytes are the responses as served, stored bytes are the gzipped archive objects the shipper recorded; a block is the lowest in the cycle's own proof; a copy marked found later was located in the Wayback index afterwards and hashed against the record (probe P10)",
  "totals": {
   "cycles": 334,
   "complete": 333,
-  "attested": 332,
+  "attested": 333,
   "witness_defects": 24,
   "bytes_raw": 7574760674377,
   "bytes_stored": 3113311201280,
@@ -65972,8 +65972,13 @@
   ],
   "latest": "cycle_816123519ff7"
  },
- "catalogue_snapshots": 1029,
+ "catalogue_snapshots": 1030,
  "catalogue": [
+  {
+   "fetched_utc": "2026-12-17T00:03:47Z",
+   "records": 13052,
+   "sha12": "dbcd81f899ee"
+  },
   {
    "fetched_utc": "2026-12-16T19:57:47Z",
    "records": 13052,
@@ -66028,11 +66033,6 @@
    "fetched_utc": "2026-12-15T23:22:37Z",
    "records": 13052,
    "sha12": "fecf2c70f2b0"
-  },
-  {
-   "fetched_utc": "2026-12-15T21:17:30Z",
-   "records": 13052,
-   "sha12": "99e176211bc5"
   }
  ],
  "cycles": [
@@ -66049,7 +66049,7 @@
    "merkle_root": "9330c2a57cc3a9f73aa0932663b3a58eddc71e0390025da6c77ad3231d4b4b85",
    "ots": {
     "stamped": true,
-    "attested_block": null,
+    "attested_block": 980455,
     "proof": "proofs/816123519ff7/root.txt.ots"
    },
    "wayback": {
@@ -98164,6 +98164,15 @@
   }
  ],
  "daily_roots": [
+  {
+   "date": "2026-12-16",
+   "merkle_root": "dcf14860d0f3560a668921ac45400430f456e0506915b803f3656a1e4c184469",
+   "built_utc": "2026-12-17T00:01:36Z",
+   "leaves": 3,
+   "excluded": [],
+   "attested_block": null,
+   "proof": "proofs/daily/2026-12-16/root.txt.ots"
+  },
   {
    "date": "2026-12-15",
    "merkle_root": "58ed4af29c61ea686b066b49d423d3efb9d83e2ce3447c2640936e6d26ec66af",
