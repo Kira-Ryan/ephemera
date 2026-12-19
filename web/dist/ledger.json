@@ -1,6 +1,6 @@
 {
  "schema": 2,
- "generated_utc": "2026-12-19T08:25:36Z",
+ "generated_utc": "2026-12-19T12:25:47Z",
  "poller": "A (a datacentre host in the EU; the home poller was retired on 3 Oct 2026)",
  "method": "built from each cycle's cycle.json, witness.json and ship.json in the poller's spool; coverage is the fraction of the last 24 h's minutes with a watcher heartbeat under 10 minutes old; a cadence hold is a manifest first-seen gap over 9 h; source bytes are the responses as served, stored bytes are the gzipped archive objects the shipper recorded; a block is the lowest in the cycle's own proof; a copy marked found later was located in the Wayback index afterwards and hashed against the record (probe P10)",
  "totals": {
@@ -10,8 +10,8 @@
   "witness_defects": 25,
   "bytes_raw": 7731991226509,
   "bytes_stored": 3178046566400,
-  "bytes_stored_local": 27734312960,
-  "bytes_stored_cold_only": 3150312253440,
+  "bytes_stored_local": 18493726720,
+  "bytes_stored_cold_only": 3159552839680,
   "files": 3816494,
   "cadence_holds": 28,
   "cadence_unobserved": 3
@@ -67456,8 +67456,18 @@
   ],
   "latest": "cycle_57ed2c58557d"
  },
- "catalogue_snapshots": 1054,
+ "catalogue_snapshots": 1056,
  "catalogue": [
+  {
+   "fetched_utc": "2026-12-19T11:33:35Z",
+   "records": 13052,
+   "sha12": "a7f2be90aaf6"
+  },
+  {
+   "fetched_utc": "2026-12-19T09:29:48Z",
+   "records": 13052,
+   "sha12": "47ac4a66698a"
+  },
   {
    "fetched_utc": "2026-12-19T07:26:36Z",
    "records": 13052,
@@ -67507,16 +67517,6 @@
    "fetched_utc": "2026-12-18T10:54:38Z",
    "records": 13052,
    "sha12": "51295d934d75"
-  },
-  {
-   "fetched_utc": "2026-12-18T08:49:48Z",
-   "records": 13052,
-   "sha12": "adeff4e13f64"
-  },
-  {
-   "fetched_utc": "2026-12-18T06:44:48Z",
-   "records": 13052,
-   "sha12": "54cb0f5799e2"
   }
  ],
  "cycles": [
@@ -67807,8 +67807,8 @@
    "storage": {
     "bytes_stored": 9240586240,
     "storage_class": "DEEP_ARCHIVE",
-    "local_files": true,
-    "deleted_locally_utc": null
+    "local_files": false,
+    "deleted_locally_utc": "2026-12-19T12:19:30Z"
    }
   },
   {
