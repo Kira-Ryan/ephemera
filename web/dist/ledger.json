@@ -1,12 +1,12 @@
 {
  "schema": 2,
- "generated_utc": "2026-12-21T00:28:01Z",
+ "generated_utc": "2026-12-21T04:28:12Z",
  "poller": "A (a datacentre host in the EU; the home poller was retired on 3 Oct 2026)",
  "method": "built from each cycle's cycle.json, witness.json and ship.json in the poller's spool; coverage is the fraction of the last 24 h's minutes with a watcher heartbeat under 10 minutes old; a cadence hold is a manifest first-seen gap over 9 h; source bytes are the responses as served, stored bytes are the gzipped archive objects the shipper recorded; a block is the lowest in the cycle's own proof; a copy marked found later was located in the Wayback index afterwards and hashed against the record (probe P10)",
  "totals": {
   "cycles": 347,
   "complete": 346,
-  "attested": 345,
+  "attested": 346,
   "witness_defects": 27,
   "bytes_raw": 7866651627638,
   "bytes_stored": 3233516072960,
@@ -68668,8 +68668,18 @@
   ],
   "latest": "cycle_dbc7d8e96d7d"
  },
- "catalogue_snapshots": 1071,
+ "catalogue_snapshots": 1073,
  "catalogue": [
+  {
+   "fetched_utc": "2026-12-21T04:27:28Z",
+   "records": 13052,
+   "sha12": "bc86d8c16b31"
+  },
+  {
+   "fetched_utc": "2026-12-21T02:26:41Z",
+   "records": 13052,
+   "sha12": "582dfcccbfeb"
+  },
   {
    "fetched_utc": "2026-12-21T00:23:30Z",
    "records": 13052,
@@ -68719,16 +68729,6 @@
    "fetched_utc": "2026-12-20T01:55:10Z",
    "records": 13052,
    "sha12": "c55a728190d8"
-  },
-  {
-   "fetched_utc": "2026-12-19T23:54:48Z",
-   "records": 13052,
-   "sha12": "e638346a6f45"
-  },
-  {
-   "fetched_utc": "2026-12-19T21:51:48Z",
-   "records": 13052,
-   "sha12": "315a956c3f1a"
   }
  ],
  "cycles": [
@@ -68745,7 +68745,7 @@
    "merkle_root": "45e882cb1e7f7884db8a0cc65b6b93c1a17eadc19a9a52692533d62bbad243bf",
    "ots": {
     "stamped": true,
-    "attested_block": null,
+    "attested_block": 980988,
     "proof": "proofs/dbc7d8e96d7d/root.txt.ots"
    },
    "wayback": {
@@ -102127,7 +102127,7 @@
    "built_utc": "2026-12-21T00:03:17Z",
    "leaves": 3,
    "excluded": [],
-   "attested_block": null,
+   "attested_block": 980999,
    "proof": "proofs/daily/2026-12-20/root.txt.ots"
   },
   {
