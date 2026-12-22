@@ -1,17 +1,17 @@
 {
  "schema": 2,
- "generated_utc": "2026-12-22T04:30:29Z",
+ "generated_utc": "2026-12-22T08:30:27Z",
  "poller": "A (a datacentre host in the EU; the home poller was retired on 3 Oct 2026)",
  "method": "built from each cycle's cycle.json, witness.json and ship.json in the poller's spool; coverage is the fraction of the last 24 h's minutes with a watcher heartbeat under 10 minutes old; a cadence hold is a manifest first-seen gap over 9 h; source bytes are the responses as served, stored bytes are the gzipped archive objects the shipper recorded; a block is the lowest in the cycle's own proof; a copy marked found later was located in the Wayback index afterwards and hashed against the record (probe P10)",
  "totals": {
   "cycles": 350,
   "complete": 349,
-  "attested": 348,
+  "attested": 349,
   "witness_defects": 27,
   "bytes_raw": 7933980078349,
   "bytes_stored": 3261252505600,
-  "bytes_stored_local": 27736432640,
-  "bytes_stored_cold_only": 3233516072960,
+  "bytes_stored_local": 18487408640,
+  "bytes_stored_cold_only": 3242765096960,
   "files": 3916744,
   "cadence_holds": 29,
   "cadence_unobserved": 3
@@ -69274,8 +69274,18 @@
   ],
   "latest": "cycle_ecad0ee2665c"
  },
- "catalogue_snapshots": 1082,
+ "catalogue_snapshots": 1084,
  "catalogue": [
+  {
+   "fetched_utc": "2026-12-22T07:10:38Z",
+   "records": 13052,
+   "sha12": "16b1d1f6e660"
+  },
+  {
+   "fetched_utc": "2026-12-22T05:08:48Z",
+   "records": 13052,
+   "sha12": "d3ff76655881"
+  },
   {
    "fetched_utc": "2026-12-22T03:04:30Z",
    "records": 13052,
@@ -69325,16 +69335,6 @@
    "fetched_utc": "2026-12-21T04:27:28Z",
    "records": 13052,
    "sha12": "bc86d8c16b31"
-  },
-  {
-   "fetched_utc": "2026-12-21T02:26:41Z",
-   "records": 13052,
-   "sha12": "582dfcccbfeb"
-  },
-  {
-   "fetched_utc": "2026-12-21T00:23:30Z",
-   "records": 13052,
-   "sha12": "b52c7f49a831"
   }
  ],
  "cycles": [
@@ -69351,7 +69351,7 @@
    "merkle_root": "9f75f17a30514b219a45bdc015ea0688c9679f86904ece887b94a15b30caa2eb",
    "ots": {
     "stamped": true,
-    "attested_block": null,
+    "attested_block": 981129,
     "proof": "proofs/ecad0ee2665c/root.txt.ots"
    },
    "wayback": {
@@ -69625,8 +69625,8 @@
    "storage": {
     "bytes_stored": 9249024000,
     "storage_class": "DEEP_ARCHIVE",
-    "local_files": true,
-    "deleted_locally_utc": null
+    "local_files": false,
+    "deleted_locally_utc": "2026-12-22T06:23:33Z"
    }
   },
   {
