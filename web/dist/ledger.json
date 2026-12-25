@@ -1,16 +1,16 @@
 {
  "schema": 2,
- "generated_utc": "2026-12-25T12:36:21Z",
+ "generated_utc": "2026-12-25T16:36:34Z",
  "poller": "A (a datacentre host in the EU; the home poller was retired on 3 Oct 2026)",
  "method": "built from each cycle's cycle.json, witness.json and ship.json in the poller's spool; coverage is the fraction of the last 24 h's minutes with a watcher heartbeat under 10 minutes old; a cadence hold is a manifest first-seen gap over 9 h; source bytes are the responses as served, stored bytes are the gzipped archive objects the shipper recorded; a block is the lowest in the cycle's own proof; a copy marked found later was located in the Wayback index afterwards and hashed against the record (probe P10)",
  "totals": {
   "cycles": 360,
   "complete": 359,
-  "attested": 358,
+  "attested": 359,
   "witness_defects": 27,
   "bytes_raw": 8158708668456,
-  "bytes_stored": 3344531456000,
-  "bytes_stored_local": 18469058560,
+  "bytes_stored": 3353763921920,
+  "bytes_stored_local": 27701524480,
   "bytes_stored_cold_only": 3326062397440,
   "files": 4028348,
   "cadence_holds": 29,
@@ -71379,8 +71379,13 @@
   ],
   "latest": "cycle_f7df50ac3eeb"
  },
- "catalogue_snapshots": 1111,
+ "catalogue_snapshots": 1112,
  "catalogue": [
+  {
+   "fetched_utc": "2026-12-25T15:01:18Z",
+   "records": 13052,
+   "sha12": "5b9a61c427c0"
+  },
   {
    "fetched_utc": "2026-12-25T10:58:48Z",
    "records": 13052,
@@ -71435,11 +71440,6 @@
    "fetched_utc": "2026-12-24T08:20:20Z",
    "records": 13052,
    "sha12": "7a23479a7946"
-  },
-  {
-   "fetched_utc": "2026-12-24T04:10:25Z",
-   "records": 13052,
-   "sha12": "3df926a34240"
   }
  ],
  "cycles": [
@@ -71456,7 +71456,7 @@
    "merkle_root": "0c64ae53b4e07694f6413f8487ae4f7430283513eeff7b3f0821457ecc7c157f",
    "ots": {
     "stamped": true,
-    "attested_block": null,
+    "attested_block": 981555,
     "proof": "proofs/f7df50ac3eeb/root.txt.ots"
    },
    "wayback": {
@@ -71534,8 +71534,8 @@
     ]
    },
    "storage": {
-    "bytes_stored": 0,
-    "storage_class": null,
+    "bytes_stored": 9232465920,
+    "storage_class": "DEEP_ARCHIVE",
     "local_files": true,
     "deleted_locally_utc": null
    }
