@@ -1,12 +1,12 @@
 {
  "schema": 2,
- "generated_utc": "2026-12-26T13:04:31Z",
+ "generated_utc": "2026-12-26T17:04:43Z",
  "poller": "A (a datacentre host in the EU; the home poller was retired on 3 Oct 2026)",
  "method": "built from each cycle's cycle.json, witness.json and ship.json in the poller's spool; coverage is the fraction of the last 24 h's minutes with a watcher heartbeat under 10 minutes old; a cadence hold is a manifest first-seen gap over 9 h; source bytes are the responses as served, stored bytes are the gzipped archive objects the shipper recorded; a block is the lowest in the cycle's own proof; a copy marked found later was located in the Wayback index afterwards and hashed against the record (probe P10)",
  "totals": {
   "cycles": 363,
   "complete": 362,
-  "attested": 361,
+  "attested": 362,
   "witness_defects": 27,
   "bytes_raw": 8226103798269,
   "bytes_stored": 3381564641280,
@@ -17,10 +17,10 @@
   "cadence_unobserved": 3
  },
  "coverage_24h": 1.0,
- "last_heartbeat_utc": "2026-12-26T13:02:48Z",
+ "last_heartbeat_utc": "2026-12-26T17:02:56Z",
  "second_copy": {
-  "as_of": "2026-12-26T13:04:06Z",
-  "files": 3308,
+  "as_of": "2026-12-26T16:36:00Z",
+  "files": 3312,
   "failed": 0
  },
  "visibility": {
@@ -72021,8 +72021,18 @@
   ],
   "latest": "cycle_4afc129b8f07"
  },
- "catalogue_snapshots": 1121,
+ "catalogue_snapshots": 1123,
  "catalogue": [
+  {
+   "fetched_utc": "2026-12-26T15:12:33Z",
+   "records": 13076,
+   "sha12": "8659be0eca42"
+  },
+  {
+   "fetched_utc": "2026-12-26T13:08:24Z",
+   "records": 13076,
+   "sha12": "84241758995a"
+  },
   {
    "fetched_utc": "2026-12-26T11:17:36Z",
    "records": 13076,
@@ -72072,16 +72082,6 @@
    "fetched_utc": "2026-12-25T15:01:18Z",
    "records": 13052,
    "sha12": "5b9a61c427c0"
-  },
-  {
-   "fetched_utc": "2026-12-25T10:58:48Z",
-   "records": 13052,
-   "sha12": "1e023fa5d420"
-  },
-  {
-   "fetched_utc": "2026-12-25T08:54:58Z",
-   "records": 13052,
-   "sha12": "2ec6c9180512"
   }
  ],
  "cycles": [
@@ -72098,7 +72098,7 @@
    "merkle_root": "9726fdb97a6b6b7f9a4230d0eb59320cc038e2dc1880dfaeeebc6b3e1ec6df56",
    "ots": {
     "stamped": true,
-    "attested_block": null,
+    "attested_block": 981689,
     "proof": "proofs/4afc129b8f07/root.txt.ots"
    },
    "wayback": {
