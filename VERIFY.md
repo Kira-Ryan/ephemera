@@ -75,7 +75,10 @@ Each finished cycle is also kept as one tar in S3 Glacier Deep Archive
 (`s3://ephemera-space-raw/cycles/<sha12>/files.tar`, eu-west-1) with the tar's SHA-256 in the object
 metadata and in the cycle's `ship.json`; the small records sit beside it in Standard class. A
 restore takes 12 to 48 hours (Bulk tier); once restored, the SHA-256 of the downloaded tar must
-equal the recorded one, and `verify.py` then runs over the unpacked directory as above.
+equal the recorded one, and `verify.py` then runs over the unpacked directory as above. The first restore
+to be completed, of `cycle_62b7aa5c6b57` on 26 Dec 2026, used the faster Standard tier and was readable
+between 8 and 8.5 hours after the request. `archive/restore.py` found the tar, all 11,138 files and the
+Merkle root equal to the record.
 
 What the scores are computed from is copied there too, from 26 Dec 2026: the catalogue snapshots
 (`gp/`), the score reports with their rows (`score/`) and the daily roots (`daily/`), in Standard

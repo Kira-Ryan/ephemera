@@ -1098,7 +1098,6 @@ def home(ledger: dict, pack_mb: float | None) -> str:
       <li>The self-consistency scoreboard, prediction against later prediction.</li>
       <li>The manoeuvre census: three differently defined counts side by side, never a ratio.</li>
       <li>Other constellations, via CelesTrak SupGP without covariance.</li>
-      <li>A restore drill from cold storage.</li>
     </ul>
   </section>
 """
