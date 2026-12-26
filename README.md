@@ -22,10 +22,10 @@ published covariance by lead time, and an honestly defined census of trajectory 
 > it pulls every manifest, roots each one in a Merkle tree stamped with OpenTimestamps, captures the
 > manifest and ten root-chosen files into the Wayback Machine and re-hashes the copies, ships the raw
 > files to cold storage, scores each cycle against the public catalogue, and publishes the site every
-> four hours. Since 26 Dec 2026 an hourly check outside the server fails if any of that stops. Not yet
-> in place: a second poller, the self-consistency series, the census, a restore drill. Read
-> `probes/README.md`, then `archive/README.md`. The design notes, decision log and task ledger are kept
-> privately; the D numbers in the code and notes refer to them.
+> four hours. Since 26 Dec 2026 a check outside the server, five hours after every build, fails if any
+> of that stops. Not yet in place: a second poller, the self-consistency series, the census, a restore
+> drill. Read `probes/README.md`, then `archive/README.md`. The design notes, decision log and task
+> ledger are kept privately; the D numbers in the code and notes refer to them.
 
 ## The one number
 

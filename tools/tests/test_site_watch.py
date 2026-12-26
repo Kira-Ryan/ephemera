@@ -6,6 +6,7 @@ the way the real fault would."""
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import sys
 import urllib.error
@@ -176,6 +177,40 @@ def test_the_run_fails_only_when_something_is_wrong(tmp_path, monkeypatch, capsy
         assert "::error::The site was last built" in capsys.readouterr().out
     finally:
         srv.shutdown()
+
+
+def test_a_check_that_did_not_wait_for_the_next_build_says_so(tmp_path, capsys):
+    """A build starts the check, and a setting on GitHub holds it for five hours. Without that setting it
+    would run at once, find a fresh site every time and never notice a server that stopped.
+
+    Mutation: ignore --after-build, or compare it with anything shorter than five hours, and this fails."""
+    now = datetime.now(timezone.utc)
+    out = tmp_path / "site"
+    out.mkdir()
+    (out / "ledger.json").write_text(json.dumps(build.build_ledger(running(tmp_path, now), now)))
+    srv = serve(out)
+    run = ["--url", f"http://127.0.0.1:{srv.server_address[1]}/ledger.json", "--after-build"]
+    try:
+        for early in (timedelta(seconds=40), timedelta(hours=4.9)):
+            assert site_watch.main([*run, utc(now - early)]) == 1
+            assert "PROBLEM: Alert: this check should wait 5 hours" in capsys.readouterr().out
+        assert site_watch.main([*run, utc(now - timedelta(minutes=310))]) == 0
+        assert site_watch.main([*run, (now - timedelta(minutes=310)).astimezone(timezone(timedelta(hours=2))).isoformat()]) == 0
+        assert site_watch.main([*run, ""]) == 0        # started by hand or by the schedule: nothing to wait for
+    finally:
+        srv.shutdown()
+
+
+def test_the_workflow_starts_from_a_build_waits_and_tells_the_script_when_it_was():
+    """The file that calls the script. Each line here is one the alert does not work without."""
+    wf = (REPO / ".github" / "workflows" / "watch-site.yml").read_text(encoding="utf-8")
+    deploy = (REPO / ".github" / "workflows" / "deploy-site.yml").read_text(encoding="utf-8")
+    assert '  push:\n    branches: [main]\n    paths: ["web/dist/**"' in wf and '    paths: ["web/dist/**"' in deploy
+    assert "name: ${{ github.event_name == 'push' && 'after-build' || '' }}" in wf
+    assert "BUILD_COMMITTED: ${{ github.event.head_commit.timestamp }}" in wf
+    assert '--after-build "$BUILD_COMMITTED"' in wf
+    minutes = int(re.search(r"environments/after-build -F wait_timer=(\d+)", wf).group(1))
+    assert site_watch.SITE_H * 60 < minutes < 8 * 60, "too short to find a stopped server, or longer than two builds"
 
 
 def test_a_site_that_cannot_be_read_is_a_failure_after_three_tries(tmp_path, monkeypatch, capsys):

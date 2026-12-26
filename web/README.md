@@ -16,9 +16,10 @@ scheduled task and by hand) builds, claims-lints the output, commits only `web/d
 the push-to-deploy workflow serves it from Cloudflare Pages (D19). Every figure that was ever
 public is therefore in git history. No server, no runtime inference (D08).
 
-`.github/workflows/watch-site.yml` reads the live `ledger.json` every hour and fails when the site is
-stale or any of the server's six jobs has stopped (`tools/site_watch.py`); GitHub emails the owner about a
-failed run. `last_heartbeat_utc` and `second_copy` are in the ledger for that check.
+`.github/workflows/watch-site.yml` starts from every push that changes `web/dist`, waits five hours, then
+reads the live `ledger.json` and fails when the site is stale or any of the server's six jobs has stopped
+(`tools/site_watch.py`); GitHub emails the owner about a failed run. `last_heartbeat_utc` and `second_copy`
+are in the ledger for that check.
 
 Rules the page obeys: every number carries the build's as-of time and the method note; a gapped
 cycle is a loud red row, never a missing one; witnessing losses are printed with their reasons;

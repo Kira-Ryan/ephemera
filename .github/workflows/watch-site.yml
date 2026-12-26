@@ -1,12 +1,26 @@
-# Every hour, read the live ledger and fail if any part of the archive has stopped (tools/site_watch.py
-# has the checks and their limits). The server cannot report that it is down, so this runs here.
+# Fail when the live site shows that any part of the archive has stopped (tools/site_watch.py has the
+# checks and their limits). The server cannot report that it is down, so this runs here.
 #
-# A failed run is the alert. GitHub emails it to whoever last changed the cron line below, if their
-# notification settings send failed workflows. It needs no secret and has no way into the server.
+# Every build the server pushes starts this check, which is then held for five hours. By that time the
+# next build should be live, so a server that has stopped is found by the check its last build started.
+# The hold is a setting of the repository, not a line in this file:
+#   gh api -X PUT repos/Kira-Ryan/ephemera/environments/after-build -F wait_timer=310
+# Without it the check would run at once and never see an old site, so the script is told when the build
+# was committed, and fails if five hours have not passed.
+#
+# The schedule repeats the alarm while a fault lasts. It asks for every hour, but GitHub runs a schedule
+# when it has room: hours late, or not at all (probe P11). Nothing here depends on it.
+#
+# A failed run is the alert. GitHub emails it to the account that pushed, or for the schedule to whoever
+# last changed the cron line, if their notification settings send failed workflows. It needs no secret
+# and has no way into the server.
 #
 # To prove the email arrives: gh workflow run watch-site.yml -f max_site_age_h=0
 name: watch-site
 on:
+  push:
+    branches: [main]
+    paths: ["web/dist/**"]
   schedule:
     - cron: "23 * * * *"
   workflow_dispatch:
@@ -20,6 +34,9 @@ jobs:
   watch:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    environment:
+      name: ${{ github.event_name == 'push' && 'after-build' || '' }}
+      deployment: false
     steps:
       - uses: actions/checkout@v4
         with:
@@ -27,4 +44,5 @@ jobs:
       - name: Check that all six jobs are still running
         env:
           MAX_SITE_AGE_H: ${{ inputs.max_site_age_h || '5' }}
-        run: python3 tools/site_watch.py --max-site-age-h "$MAX_SITE_AGE_H"
+          BUILD_COMMITTED: ${{ github.event.head_commit.timestamp }}
+        run: python3 tools/site_watch.py --max-site-age-h "$MAX_SITE_AGE_H" --after-build "$BUILD_COMMITTED"

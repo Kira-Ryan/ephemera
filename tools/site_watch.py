@@ -2,8 +2,9 @@
 """Fail when the live site shows that part of the archive has stopped.
 
 A server cannot report that it is down, so .github/workflows/watch-site.yml runs this somewhere else,
-every hour. A failed run is the alert: GitHub emails whoever last changed that workflow's schedule. It
-reads the live ledger.json and nothing else, so it needs no secret and no way into the server.
+five hours after every build the server pushes. A failed run is the alert: GitHub emails it to the account
+the push belongs to. It reads the live ledger.json and nothing else, so it needs no secret and no way into
+the server.
 
 The server runs six jobs and any one can stop while the others go on publishing the site, so each job
 has a check of its own. All but the first are measured against the moment the site was built: a server
@@ -123,9 +124,16 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--url", default=URL)
     ap.add_argument("--max-site-age-h", type=float, default=SITE_H)
+    ap.add_argument("--after-build", default="", help="when the build that started this check was committed, ISO 8601")
     args = ap.parse_args(argv)
     ledger = fetch(args.url)
-    found = problems(ledger, datetime.now(timezone.utc), args.max_site_age_h)
+    now = datetime.now(timezone.utc)
+    found = problems(ledger, now, args.max_site_age_h)
+    if args.after_build:
+        waited = (now - datetime.fromisoformat(args.after_build)).total_seconds() / 3600
+        if waited < SITE_H:
+            found.append(f"Alert: this check should wait {SITE_H:.0f} hours after a build and waited {waited:.1f}. The wait timer on "
+                         "the repository's after-build environment is gone, and without it a stopped server is not noticed.")
     for p in found:
         print(("::error::" if os.environ.get("GITHUB_ACTIONS") else "PROBLEM: ") + p)
     if not found:

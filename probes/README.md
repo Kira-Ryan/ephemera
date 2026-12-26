@@ -16,6 +16,7 @@ A probe that fails is a finding, not a failure.
 | P8 | Can the whole pipeline run from a datacentre IP? | The feed refuses a hosting address, a cycle projects past 6 h, S3 under 3 MB/s, or Wayback throttles the second capture | On a throwaway Linux host: reachability of every endpoint, the manifest and its 304, the pull rate with the real poller at 16 and 32 connections, a 2 GiB S3 PUT, the native OTS client, three Wayback captures at the witness's gap |
 | P10 | Do Wayback copies exist for the cycles the witness recorded as never captured? | Copies exist and do not match the archive's records | Query the Wayback index, fetch the earliest capture of each manifest and sample, compare with the recorded digests; result 8 Nov 2026 in `p10_outage_captures/` |
 | P9 | What does the ephemerides folder serve besides the manifest? | The site's statements about what the archive keeps turn out false | Request by name; compare format, horizon, size and cadence with the manifest set; result 8 Oct 2026 in `p9_per_object_feed/` |
+| P11 | Does GitHub start a check when it is asked to? | Nothing on GitHub starts on time, so the alert needs a service of its own | Ask for an hourly schedule and wait for it; hold a pushed job for a set time and time its start; see whether a failure is reported; result 26 Dec 2026 in `p11_github_timer/` |
 
 Order: P5 is an email and goes out first; P1 and P2 run the same day, because the archive starts the
 moment they pass (D03); P3 is bulletin #1; P4, P6 and P7 fill the rest of the week.

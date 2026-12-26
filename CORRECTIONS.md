@@ -51,3 +51,6 @@ it. Entries before 7 Sep 2026 predate the public repository.
   - **"Pending"**, for the stamp and the independent copy of a6e7b58ab22a, from 7 Nov. That cycle is one
     file short and has no root, and only a root is stamped or copied, so neither was coming. The row now
     says so.
+- 2026-12-26 - `README.md` and `web/README.md` said for about three hours that an hourly check ran outside
+  the server. GitHub had been asked for one and had not started it once (probe P11). The check now starts
+  from each build and waits five hours, and both files say so.
