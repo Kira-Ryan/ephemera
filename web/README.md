@@ -1,7 +1,8 @@
 # web/ - the static site
 
 `dist/` is GENERATED: `web/build.py --spool <spool>` turns the poller's records (cycle.json,
-witness.json, daily roots, the heartbeat history, the scored reports) into `dist/ledger.json` and
+witness.json, ship.json, daily roots, the heartbeat history, the scored reports, the shipper's
+`second_copy.json`) into `dist/ledger.json` and
 the pages of D20: the front page, `finding/`, `scored/`, `archive/`, `check/`, `globe/` and
 `404.html`. `build.py` assembles the ledger; `pages.py` renders every page from it and owns the
 stylesheet, the tab bar, the figures and the month sections; `brand.py` draws the mark and icons.
@@ -14,6 +15,10 @@ The committed `dist/` is the publication of record: `web/publish.py` (run by the
 scheduled task and by hand) builds, claims-lints the output, commits only `web/dist`, and pushes -
 the push-to-deploy workflow serves it from Cloudflare Pages (D19). Every figure that was ever
 public is therefore in git history. No server, no runtime inference (D08).
+
+`.github/workflows/watch-site.yml` reads the live `ledger.json` every hour and fails when the site is
+stale or any of the server's six jobs has stopped (`tools/site_watch.py`); GitHub emails the owner about a
+failed run. `last_heartbeat_utc` and `second_copy` are in the ledger for that check.
 
 Rules the page obeys: every number carries the build's as-of time and the method note; a gapped
 cycle is a loud red row, never a missing one; witnessing losses are printed with their reasons;

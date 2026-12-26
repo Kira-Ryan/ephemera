@@ -1,0 +1,30 @@
+# Every hour, read the live ledger and fail if any part of the archive has stopped (tools/site_watch.py
+# has the checks and their limits). The server cannot report that it is down, so this runs here.
+#
+# A failed run is the alert. GitHub emails it to whoever last changed the cron line below, if their
+# notification settings send failed workflows. It needs no secret and has no way into the server.
+#
+# To prove the email arrives: gh workflow run watch-site.yml -f max_site_age_h=0
+name: watch-site
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+    inputs:
+      max_site_age_h:
+        description: "Hours the site may go without a rebuild. 0 fails on purpose, to test the email."
+        default: "5"
+permissions:
+  contents: read
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools
+      - name: Check that all six jobs are still running
+        env:
+          MAX_SITE_AGE_H: ${{ inputs.max_site_age_h || '5' }}
+        run: python3 tools/site_watch.py --max-site-age-h "$MAX_SITE_AGE_H"

@@ -1,0 +1,190 @@
+"""tools/site_watch.py: silent while all six jobs run, and one plain sentence for each that stops.
+
+The ledger under test is always built by web/build.py from a synthetic spool, never written by hand, so
+a field the site stops publishing breaks these tests rather than the alert. Each case breaks the spool
+the way the real fault would."""
+from __future__ import annotations
+
+import json
+import shutil
+import sys
+import urllib.error
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+import pytest
+
+REPO = Path(__file__).resolve().parents[2]
+for d in ("tools", "web", "web/tests"):
+    sys.path.insert(0, str(REPO / d))
+import build  # noqa: E402
+import site_watch  # noqa: E402
+from test_build import serve  # noqa: E402
+
+BUILT = datetime(2026, 12, 26, 12, 0, tzinfo=timezone.utc)
+AGES_H = (2, 10, 18, 26, 50)        # how long before the build each set was first seen, newest first
+
+
+def utc(dt: datetime) -> str:
+    return dt.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def name(i: int) -> str:
+    return f"cycle_{i:012d}"
+
+
+def edit(path: Path, change) -> None:
+    d = json.loads(path.read_text())
+    change(d)
+    path.write_text(json.dumps(d))
+
+
+def running(root: Path, built: datetime = BUILT) -> Path:
+    """A spool with every job up to date. The newest set is two hours old and not scored or copied yet,
+    and the oldest never was scored, which is what a healthy spool looks like."""
+    spool = root / "spool"
+    for i, age in enumerate(AGES_H):
+        d, seen = spool / name(i), built - timedelta(hours=age)
+        (d / "files").mkdir(parents=True)
+        if age < 24:
+            (d / "files" / "one.gz").write_bytes(b"x")
+        (d / "cycle.json").write_text(json.dumps({
+            "cycle": name(i), "manifest_sha256": "00" * 32, "first_seen_utc": utc(seen), "status": "complete",
+            "files_listed": 1, "files_recorded": 1, "files_failed": 0, "bytes_raw": 9, "merkle_root": f"{i:02d}" * 32}))
+        if i == 0:
+            continue
+        (d / "ship.json").write_text(json.dumps({"shipped": {"bytes": 9, "storage_class": "DEEP_ARCHIVE"}}))
+        (d / "witness.json").write_text(json.dumps({
+            "ots": {"stamped_utc": utc(seen)}, "wayback": {"manifest": {"verified": True, "timestamp": "1"}, "samples": {}}}))
+        if age < 48:
+            (spool / "score").mkdir(exist_ok=True)
+            (spool / "score" / f"visibility_{name(i)[6:]}.json").write_text(json.dumps({
+                "as_of": utc(seen), "method": "m", "eval_step_min": 360, "counts": {}, "summary": {"overall": None, "by_age": []},
+                "inputs": {"cycle": name(i), "first_seen_utc": utc(seen), "catalogue_snapshot": "s", "catalogue_fetched_utc": utc(seen)}}))
+    (spool / "gp" / "s").mkdir(parents=True)
+    (spool / "gp" / "s" / "record.json").write_text(json.dumps({
+        "fetched_utc": utc(built - timedelta(hours=3)), "records": 1, "sha256": "ab" * 32}))
+    (spool / "second_copy.json").write_text(json.dumps({
+        "as_of": utc(built - timedelta(minutes=20)), "files": 7, "copied": 0, "failed": []}))
+    (spool / "heartbeats.jsonl").write_text("".join(
+        json.dumps({"utc": utc(built - timedelta(minutes=m))}) + "\n" for m in range(2000, 0, -2)))
+    return spool
+
+
+def found(spool: Path, now: datetime = BUILT + timedelta(hours=1), **kw) -> list[str]:
+    return site_watch.problems(build.build_ledger(spool, BUILT), now, **kw)
+
+
+def test_nothing_is_said_while_everything_runs(tmp_path):
+    spool = running(tmp_path)
+    assert found(spool) == []
+    # nor for the ordinary waits: a held feed, a missed snapshot, a set still being pulled, one lost copy,
+    # and a set a day old whose files go in the next pass
+    for i, age in enumerate(AGES_H):
+        edit(spool / name(i) / "cycle.json", lambda r: r.update(first_seen_utc=utc(BUILT - timedelta(hours=age + 14.5))))
+        if age + 14.5 > 24.5:
+            shutil.rmtree(spool / name(i) / "files")
+    edit(spool / "gp" / "s" / "record.json", lambda r: r.update(fetched_utc=utc(BUILT - timedelta(hours=12.3))))
+    edit(spool / name(0) / "cycle.json", lambda r: r.update(status="in-progress", merkle_root=None))
+    edit(spool / name(1) / "witness.json", lambda w: w["wayback"]["manifest"].update(verified=False))
+    assert found(spool) == []
+
+
+def drop_scores(s: Path) -> None:
+    (s / "score" / f"visibility_{name(2)[6:]}.json").unlink()
+
+
+def stop_shipper(s: Path) -> None:
+    """Dead for two days, so one of the sets waiting is also older than its files should ever get."""
+    edit(s / name(3) / "cycle.json", lambda r: r.update(first_seen_utc=utc(BUILT - timedelta(hours=40))))
+    (s / name(3) / "files" / "one.gz").write_bytes(b"x")
+    for i in (2, 3):
+        (s / name(i) / "ship.json").unlink()
+
+
+def outdate_cold_copy(s: Path) -> None:
+    """A set shipped with gaps and healed since, whose new tar never lands: ship.json goes on naming the
+    first tar, and the shipper keeps the files because that tar does not hold them all."""
+    edit(s / name(3) / "cycle.json", lambda r: r.update(first_seen_utc=utc(BUILT - timedelta(hours=40))))
+    edit(s / name(3) / "ship.json", lambda r: r.update(error="2026-12-26T11:53:09Z: RuntimeError: size mismatch"))
+    (s / name(3) / "files" / "one.gz").write_bytes(b"x")
+
+
+def leave_pull_unfinished(s: Path) -> None:
+    """The server stopped in the middle of a pull and SpaceX had moved on when it came back."""
+    edit(s / name(4) / "cycle.json", lambda r: r.update(status="in-progress", merkle_root=None))
+    (s / name(4) / "ship.json").unlink()
+    (s / name(4) / "files" / "one.gz").write_bytes(b"x")
+
+
+STOPPED = {
+    "watcher dead": ("Watcher: no heartbeat for 3.0 hours", lambda s: (s / "heartbeats.jsonl").write_text(
+        json.dumps({"utc": utc(BUILT - timedelta(hours=3))}) + "\n")),
+    "feed moved": ("Watcher: no new set for 26.0 hours", lambda s: [shutil.rmtree(s / name(i)) for i in range(3)]),
+    "catalogue dead": ("Catalogue: no new Space-Track snapshot for 25.0 hours", lambda s: edit(
+        s / "gp" / "s" / "record.json", lambda r: r.update(fetched_utc=utc(BUILT - timedelta(hours=25))))),
+    "shipper dead": ("Shipper: 2 sets (000000000002, 000000000003) not in cold storage", stop_shipper),
+    "cold copy out of date": ("Shipper: 1 set (000000000003) still on the disk after 36 hours", outdate_cold_copy),
+    "pull never finished": ("Shipper: 1 set (000000000004) still on the disk after 36 hours", leave_pull_unfinished),
+    "second copy stale": ("Shipper: the second copy of the snapshots and scores was last checked 7.0 hours", lambda s: edit(
+        s / "second_copy.json", lambda r: r.update(as_of=utc(BUILT - timedelta(hours=7))))),
+    "second copy never made": ("Shipper: the second copy", lambda s: (s / "second_copy.json").unlink()),
+    "second copy failing": ("Shipper: 1 of 7 snapshot, score or daily files could not be copied", lambda s: edit(
+        s / "second_copy.json", lambda r: r.update(failed=["gp/s/gp.json.gz"]))),
+    "scorer dead": ("Scorer: 1 set (000000000002) not scored", drop_scores),
+    "witness dead": ("Witness: 1 set (000000000002) not stamped", lambda s: (s / name(2) / "witness.json").unlink()),
+    "stamping broken": ("Witness: 1 set (000000000002) not stamped", lambda s: edit(
+        s / name(2) / "witness.json", lambda w: w.update(ots={}))),
+    "copies refused": ("Witness: the newest 3 sets", lambda s: [edit(
+        s / name(i) / "witness.json", lambda w: w["wayback"]["manifest"].update(verified=False)) for i in (1, 2, 3)]),
+}
+
+
+@pytest.mark.parametrize("fault", STOPPED)
+def test_each_job_that_stops_is_one_problem_with_its_name_on_it(tmp_path, fault):
+    """Mutation: drop any one check from site_watch.problems and its case fails."""
+    said, stop = STOPPED[fault]
+    spool = running(tmp_path)
+    stop(spool)
+    got = found(spool)
+    assert len(got) == 1 and got[0].startswith(said), got
+
+
+def test_a_server_that_is_down_is_one_problem_not_a_list_of_them(tmp_path):
+    """Days after the last build every job looks late by the clock, and only one thing is wrong.
+
+    Mutation: measure the jobs against now instead of the build time and this fails."""
+    got = found(running(tmp_path), now=BUILT + timedelta(days=3))
+    assert len(got) == 1 and got[0].startswith("The site was last built 72.0 hours ago"), got
+
+
+def test_the_run_fails_only_when_something_is_wrong(tmp_path, monkeypatch, capsys):
+    """The exit code is the alert, so it is taken through main() and a real HTTP fetch.
+
+    Mutation: return 0 whatever was found, or ignore --max-site-age-h, and this fails."""
+    now = datetime.now(timezone.utc)
+    out = tmp_path / "site"
+    out.mkdir()
+    (out / "ledger.json").write_text(json.dumps(build.build_ledger(running(tmp_path, now), now)))
+    srv = serve(out)
+    url = f"http://127.0.0.1:{srv.server_address[1]}/ledger.json"
+    try:
+        assert site_watch.main(["--url", url]) == 0
+        assert "All six jobs are running" in capsys.readouterr().out
+        monkeypatch.setenv("GITHUB_ACTIONS", "true")
+        assert site_watch.main(["--url", url, "--max-site-age-h", "0"]) == 1      # how the email is tested
+        assert "::error::The site was last built" in capsys.readouterr().out
+    finally:
+        srv.shutdown()
+
+
+def test_a_site_that_cannot_be_read_is_a_failure_after_three_tries(tmp_path, monkeypatch, capsys):
+    waits = []
+    monkeypatch.setattr(site_watch.time, "sleep", waits.append)
+    srv = serve(tmp_path)                              # serves a folder with no ledger in it
+    try:
+        with pytest.raises(urllib.error.HTTPError):
+            site_watch.main(["--url", f"http://127.0.0.1:{srv.server_address[1]}/ledger.json"])
+    finally:
+        srv.shutdown()
+    assert len(waits) == 2 and capsys.readouterr().err.count("HTTP Error 404") == 3
