@@ -1,16 +1,16 @@
 {
  "schema": 2,
- "generated_utc": "2026-12-25T20:37:34Z",
+ "generated_utc": "2026-12-26T00:37:44Z",
  "poller": "A (a datacentre host in the EU; the home poller was retired on 3 Oct 2026)",
  "method": "built from each cycle's cycle.json, witness.json and ship.json in the poller's spool; coverage is the fraction of the last 24 h's minutes with a watcher heartbeat under 10 minutes old; a cadence hold is a manifest first-seen gap over 9 h; source bytes are the responses as served, stored bytes are the gzipped archive objects the shipper recorded; a block is the lowest in the cycle's own proof; a copy marked found later was located in the Wayback index afterwards and hashed against the record (probe P10)",
  "totals": {
   "cycles": 361,
   "complete": 360,
-  "attested": 359,
+  "attested": 360,
   "witness_defects": 27,
   "bytes_raw": 8181174479018,
-  "bytes_stored": 3353763921920,
-  "bytes_stored_local": 18464583680,
+  "bytes_stored": 3363026083840,
+  "bytes_stored_local": 27726745600,
   "bytes_stored_cold_only": 3335299338240,
   "files": 4039506,
   "cadence_holds": 29,
@@ -71591,8 +71591,18 @@
   ],
   "latest": "cycle_638beef4fea3"
  },
- "catalogue_snapshots": 1114,
+ "catalogue_snapshots": 1116,
  "catalogue": [
+  {
+   "fetched_utc": "2026-12-25T23:07:48Z",
+   "records": 13076,
+   "sha12": "dfdf3ad591e2"
+  },
+  {
+   "fetched_utc": "2026-12-25T21:06:18Z",
+   "records": 13076,
+   "sha12": "be441e43314a"
+  },
   {
    "fetched_utc": "2026-12-25T19:05:42Z",
    "records": 13076,
@@ -71642,16 +71652,6 @@
    "fetched_utc": "2026-12-24T22:41:54Z",
    "records": 13052,
    "sha12": "3f5618cc7568"
-  },
-  {
-   "fetched_utc": "2026-12-24T18:34:58Z",
-   "records": 13052,
-   "sha12": "c510f497542d"
-  },
-  {
-   "fetched_utc": "2026-12-24T12:24:25Z",
-   "records": 13052,
-   "sha12": "b295c7d07d68"
   }
  ],
  "cycles": [
@@ -71668,7 +71668,7 @@
    "merkle_root": "35e0c8f14ac75c36c931c9dc658e17a4a79468a0d44b7bb29afb79b9ed60040e",
    "ots": {
     "stamped": true,
-    "attested_block": null,
+    "attested_block": 981597,
     "proof": "proofs/638beef4fea3/root.txt.ots"
    },
    "wayback": {
@@ -71746,8 +71746,8 @@
     ]
    },
    "storage": {
-    "bytes_stored": 0,
-    "storage_class": null,
+    "bytes_stored": 9262161920,
+    "storage_class": "DEEP_ARCHIVE",
     "local_files": true,
     "deleted_locally_utc": null
    }
@@ -106402,6 +106402,15 @@
   }
  ],
  "daily_roots": [
+  {
+   "date": "2026-12-25",
+   "merkle_root": "e4bdd86de0305893d93a5c62adea69ff245c7cf10e2d6326a94ea749028a5b51",
+   "built_utc": "2026-12-26T00:03:20Z",
+   "leaves": 3,
+   "excluded": [],
+   "attested_block": null,
+   "proof": "proofs/daily/2026-12-25/root.txt.ots"
+  },
   {
    "date": "2026-12-24",
    "merkle_root": "88d5935457a3787458aa8933d4155531b48125667b14dd1a2c9e07028d51e23e",
