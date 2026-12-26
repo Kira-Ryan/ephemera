@@ -76,3 +76,8 @@ Each finished cycle is also kept as one tar in S3 Glacier Deep Archive
 metadata and in the cycle's `ship.json`; the small records sit beside it in Standard class. A
 restore takes 12 to 48 hours (Bulk tier); once restored, the SHA-256 of the downloaded tar must
 equal the recorded one, and `verify.py` then runs over the unpacked directory as above.
+
+What the scores are computed from is copied there too, from 26 Dec 2026: the catalogue snapshots
+(`gp/`), the score reports with their rows (`score/`) and the daily roots (`daily/`), in Standard
+class, each under its path in the spool with its SHA-256 in the object metadata. The globe packs are
+not in it, because each is published at packs.ephemera.space.

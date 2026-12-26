@@ -42,3 +42,12 @@ it. Entries before 7 Sep 2026 predate the public repository.
   - **"Gaps in the spacing are the feed's own cadence"**, beside a count of gaps the poller was down for.
   - **"0 with nothing scored"** with six archived cycles that have no report. They are now named.
   - The 404 page's "every table row has a permanent address", and "one tab to the left".
+- 2026-12-26 - A second check of the live site found two statements wrong as printed.
+  - **"A median of -0 hours old"**, on the front page and the finding page in the builds of 25 Dec at
+    12:36 and 16:36 UTC. More than half the public element sets were newer than the files' first
+    instant, so the median age was -0.02 h. It now says "less than an hour old", and the scored page's
+    row for f7df50ac3eeb says 0.0 where it said -0.0. The builds of 18 Dec at 16:24 and 20:24 UTC said "0 hours
+    old" for a median of 0.48 h.
+  - **"Pending"**, for the stamp and the independent copy of a6e7b58ab22a, from 7 Nov. That cycle is one
+    file short and has no root, and only a root is stamped or copied, so neither was coming. The row now
+    says so.

@@ -26,7 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build  # noqa: E402
 import pages  # noqa: E402
 from test_build import CHROME, serve  # noqa: E402
-from test_build_visibility import build_site  # noqa: E402
+from test_build_visibility import NOW, add_catalogue, add_score, build_site, make_spool, stats  # noqa: E402
 
 SITE = "https://ephemera.space/"
 PAGE_PATHS = ("index.html", "finding/index.html", "scored/index.html", "archive/index.html",
@@ -423,6 +423,66 @@ def test_layout_holds_at_three_widths(tmp_path):
         assert side["l"] > prose["r"], f"at {w}px the side column is not beside the prose: {prose} {side}"
     prose, side = front[390]["prose"], front[390]["side"]
     assert side["t"] >= prose["b"], f"at 390px the side column is not below the prose: {prose} {side}"
+
+
+def test_no_chart_label_is_cut_off_or_runs_into_another(tmp_path):
+    """An SVG clips what falls outside it without a word. On 26 Dec 2026 the front page's curve began
+    "t newer than epoch" with "1.9" printed over "3 km", and the scored page's last date ended "26 De".
+    Every label of every chart is measured in a browser, with the curve's bins and values as they were
+    that day. Labels on one line must be a character and a half apart, or two of them read as one.
+
+    Mutation: centre the first or last date again, start the curve on its axis, or print the newest
+    bin's full name, and this fails."""
+    if CHROME is None:
+        pytest.skip("no Chrome/Chromium installed")
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "score"))
+    import visibility                                       # the scorer's own bin names, not a copy of them
+    assert pages.NEWER_BIN == visibility.AGE_BINS_H[0][2]
+    spool = make_spool(tmp_path, NOW)
+    add_catalogue(spool)
+    add_score(spool)
+    add_score(spool, cycle="cycle_aaaaaaaaaaaa", first_seen="2026-08-31T06:00:00Z")
+    measured = zip((name for _, _, name in visibility.AGE_BINS_H), (122, 1905, 5154, 19608, 43678, 43247, 29002),
+                   (1.9, 1.5, 3.1, 7.7, 17.9, 36.5, 58.8), strict=True)
+    bins = [{"bin": name, **stats(n, km, 3 * km, 0.5, 0.7)} for name, n, km in measured]
+    for report in (spool / "score").glob("visibility_*.json"):
+        r = json.loads(report.read_text())
+        r["summary"]["by_age"] = bins
+        report.write_text(json.dumps(r))
+    out = tmp_path / "dist"
+    assert build.main(["--spool", str(spool), "--out", str(out)]) == 0
+    charts = probe_json(out, "probe-labels.html", """
+      async function measure(path, w) {
+        const f = document.createElement("iframe");
+        f.style.cssText = "width:" + w + "px;height:900px;border:0;display:block";
+        document.body.appendChild(f);
+        await new Promise((res) => { f.onload = res; f.src = "/" + path; });
+        const box = (e) => { const r = e.getBoundingClientRect(); return {l: r.left, r: r.right, t: r.top, b: r.bottom}; };
+        const found = [...f.contentDocument.querySelectorAll("figure svg")].map((svg) => ({
+          path, w, chart: svg.closest("figure").className, svg: box(svg),
+          labels: [...svg.querySelectorAll("text")].map((t) => ({text: t.textContent, ...box(t)}))}));
+        f.remove();
+        return found;
+      }
+      addEventListener("load", async () => {
+        const rows = [];
+        for (const w of [390, 1440]) for (const p of ["", "finding/", "scored/", "archive/"]) rows.push(...await measure(p, w));
+        document.body.insertAdjacentHTML("afterbegin", "<pre id=probe>" + JSON.stringify(rows) + "</pre>");
+      });
+    """)
+    kinds = {c["chart"].split()[-1] for c in charts}
+    assert kinds == {"strip", "curve", "history"} and len(charts) == 10, [(c["path"], c["chart"]) for c in charts]
+    for c in charts:
+        where = f"{c['chart']} on /{c['path']} at {c['w']}px"
+        assert len(c["labels"]) >= 3, where
+        for t in c["labels"]:
+            assert c["svg"]["l"] - 0.5 <= t["l"] and t["r"] <= c["svg"]["r"] + 0.5, f"{t['text']!r} is cut off: {where}"
+        for i, a in enumerate(c["labels"]):
+            for b in c["labels"][i + 1:]:
+                if a["b"] <= b["t"] or b["b"] <= a["t"]:
+                    continue                                # not on the same line
+                gap = max(a["l"], b["l"]) - min(a["r"], b["r"])
+                assert gap >= 1.5 * (a["r"] - a["l"]) / len(a["text"]), f"{a['text']!r} runs into {b['text']!r}: {where}"
 
 
 def test_globe_top_panel_never_overlaps_the_side_panel_or_caveats(tmp_path):

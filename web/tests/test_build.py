@@ -153,6 +153,21 @@ def test_ledger_counts_and_coverage(built):
     assert ledger["coverage_24h"] == pytest.approx(1 - 22 / 1440, abs=1e-6)
 
 
+def test_the_ledger_says_when_the_watcher_and_the_second_copy_last_ran(built, tmp_path):
+    """What tools/site_watch.py reads to tell a stopped job from a quiet feed. The failed files are
+    counted, never named: this file is public.
+
+    Mutation: drop either field from build_ledger and this fails."""
+    ledger, _, _ = built
+    assert ledger["last_heartbeat_utc"] == "2026-09-01T12:00:00Z"
+    assert ledger["second_copy"] is None                 # the shipper has made no pass over this spool
+    spool = tmp_path / "spool"
+    (spool / "second_copy.json").write_text(json.dumps({"as_of": "2026-09-01T11:45:00Z", "files": 7, "copied": 0,
+                                                        "failed": ["gp/x/gp.json.gz"]}))
+    again = build.build_ledger(spool, datetime(2026, 9, 1, 12, 0, tzinfo=timezone.utc))
+    assert again["second_copy"] == {"as_of": "2026-09-01T11:45:00Z", "files": 7, "failed": 1}
+
+
 def test_page_prints_the_uncomfortable_truths(built):
     """Mutation: drop the gap row styling/text, the loss count, or the cadence-hold figure -> red.
     The per-cycle rows live on the archive page; the front page carries the figures and the strip,

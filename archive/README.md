@@ -65,5 +65,8 @@ poller and one cycle's failure never stops another (D16).
 `ship.py` is the fourth process (every 30 min): each finished cycle is packed into one tar,
 uploaded to S3 Glacier Deep Archive with its SHA-256 in the object metadata, verified by HEAD, and
 recorded in `<cycle>/ship.json`; the small records go beside it in STANDARD; local `files/` are
-deleted only after a verified upload and three days (D15 amendment). The AWS account guard
-(`infra/guard.py`) runs first and cannot be skipped.
+deleted only after a verified upload and three days (D15 amendment). Each pass then copies the
+catalogue snapshots, the score reports with their rows and the daily roots into the same bucket in
+STANDARD, each under its own path in the spool, sending only what is new or changed, and records the
+pass in `<spool>/second_copy.json`. The AWS account guard (`infra/guard.py`) runs first and cannot be
+skipped.

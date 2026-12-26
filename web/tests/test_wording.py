@@ -2,10 +2,13 @@
 wording to what the rendered page can stand behind, on the page a reader would see it on."""
 from __future__ import annotations
 
+import json
 import re
 import sys
 from datetime import timedelta
 from pathlib import Path
+
+import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -147,3 +150,52 @@ def test_a_root_waiting_for_its_block_is_not_called_a_failing_copy(tmp_path):
     assert "cycles since then do not have all of these yet" in check
     assert "failed" not in check.split("is not the newest one")[1].split("Fetch an independent copy")[0]
     assert "have been failing" not in check
+
+
+# --------------------------------------------------------------- the check of 26 Dec 2026
+
+
+def site_with_age(tmp_path, hours: float):
+    """The site built with the scored cycle's median element age set to `hours`."""
+    spool = make_spool(tmp_path, NOW)
+    add_catalogue(spool)
+    add_score(spool)
+    report = spool / "score" / "visibility_cccccccccccc.json"
+    r = json.loads(report.read_text())
+    r["summary"]["at_file_start"]["median_age_h"] = hours
+    report.write_text(json.dumps(r))
+    out = tmp_path / "dist"
+    assert build.main(["--spool", str(spool), "--out", str(out)]) == 0
+    return text((out / "index.html").read_text(encoding="utf-8")), text(page_at(out, "finding")), page_at(out, "scored")
+
+
+@pytest.mark.parametrize("hours, said, cell", [
+    (-0.02, "a median of less than an hour old", "0.0"),               # 25 Dec 2026: "-0 hours old", "-0.0"
+    (0.48, "a median of less than an hour old", "0.5"),                # 18 Dec 2026: "0 hours old"
+    (1.2, "a median of 1 hour old", "1.2"),                            # 19 Dec 2026: "1 hours old"
+    (12.6, "a median of 13 hours old", "12.6"),
+    (-3.42, "a median of 3 hours newer than that instant", "-3.4")])
+def test_the_headline_age_reads_as_an_age(tmp_path, hours, said, cell):
+    """The age is signed and the page rounded it, so the front page said "-0 hours old" for eight hours.
+
+    Mutation: print the rounded number in pages.lede again, or drop the z in pages.scored_row, and
+    this fails."""
+    front, finding, scored = site_with_age(tmp_path, hours)
+    for doc in (front, finding):
+        assert f"with the public information {said}" in doc
+    row = re.search(r'<tr class="" id="s-cccccccccccc">.*?</tr>', scored, re.S).group(0)
+    assert f'<td class="num">{cell}</td>' in row
+
+
+def test_a_gapped_cycle_is_not_said_to_be_waiting(tmp_path):
+    """The one gapped cycle's row said "pending" for its stamp and its copy from 7 Nov to 26 Dec 2026. The
+    witness takes only a cycle with a root, so neither was ever coming.
+
+    Mutation: drop either `if gap` from pages.archive_row and this fails."""
+    _, _, out = build_site(tmp_path)
+    rows = {sha: text(re.search(rf'<tr class="[^"]*" id="c-{sha}">.*?</tr>', page_at(out, "archive"), re.S).group(0))
+            for sha in ("bbbbbbbbbbbb", "cccccccccccc", "eeeeeeeeeeee")}
+    assert "none not stamped, no root not copied, no root" in rows["bbbbbbbbbbbb"]
+    assert "pending" not in rows["bbbbbbbbbbbb"]
+    assert "stamped, attestation pending" in rows["cccccccccccc"]       # a real wait still says so
+    assert rows["eeeeeeeeeeee"].count("follows the pull") == 2

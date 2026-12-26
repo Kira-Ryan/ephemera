@@ -254,6 +254,16 @@ def load_catalogue(spool: Path) -> list[dict]:
     return out
 
 
+def load_second_copy(spool: Path) -> dict | None:
+    """The shipper's last pass over the snapshots, scores and daily roots (archive/ship.py copy_derived):
+    when, how many files are kept, and how many could not be copied. None before the first pass."""
+    path = spool / "second_copy.json"
+    if not path.exists():
+        return None
+    s = json.loads(path.read_text(encoding="utf-8"))
+    return {"as_of": s["as_of"], "files": s["files"], "failed": len(s["failed"])}
+
+
 def load_spool(spool: Path, pack_base_url: str | None = None) -> dict:
     cycles = load_cycles(spool)
     ticks = []
@@ -373,6 +383,8 @@ def build_ledger(spool: Path, now: datetime, pack_base_url: str | None = None) -
             "cadence_unobserved": cadence_holds(cycles, data["ticks"])[1],
         },
         "coverage_24h": coverage_24h(data["ticks"], now),
+        "last_heartbeat_utc": max(data["ticks"]).strftime("%Y-%m-%dT%H:%M:%SZ") if data["ticks"] else None,
+        "second_copy": load_second_copy(spool),
         "visibility": {"reports": data["scores"], "latest": data["scores"][0]["cycle"] if data["scores"] else None},
         "catalogue_snapshots": len(data["catalogue"]),
         "catalogue": data["catalogue"][:12],

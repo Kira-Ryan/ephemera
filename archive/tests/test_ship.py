@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+import os
 import sys
 import tarfile
 from datetime import datetime, timedelta, timezone
@@ -16,6 +17,7 @@ from pathlib import Path
 
 import boto3
 import pytest
+from botocore.exceptions import EndpointConnectionError
 from moto import mock_aws
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -517,3 +519,158 @@ def test_a_tar_that_lands_while_this_host_is_packing_is_adopted_not_uploaded_ove
     versions = s3.list_object_versions(Bucket=BUCKET, Prefix=key).get("Versions", [])
     assert len(versions) == 1, "a second tar went over the one that landed during packing"
     assert not list((spool / "outbox").glob("*.tar")), "the packed tar was left behind"
+
+
+# --------------------------------------------------------------- the second copy, 26 Dec 2026
+
+
+@pytest.fixture
+def derived(tmp_path):
+    """A spool holding every kind of file the second copy is about, and the kinds it leaves out."""
+    spool = tmp_path / "spool"
+    kept = {"gp/20261226T031200Z_0123456789ab/gp.json.gz": b"snapshot bytes",
+            "gp/20261226T031200Z_0123456789ab/record.json": b'{"sha256": "ab"}',
+            "score/visibility_28d241e5a49e.json": b'{"summary": {}}',
+            "score/visibility_28d241e5a49e_rows.json.gz": b"rows",
+            "daily/2026-12-25/daily.json": b'{"date": "2026-12-25"}',
+            "daily/2026-12-25/root.txt": b"d4" * 32 + b"\n",
+            "daily/2026-12-25/root.txt.ots": b"proof, no block yet"}
+    left_out = {"score/globe_28d241e5a49e.json": b"published by infra/r2_packs.py",
+                "score/run.json": b"{}", "daily/2026-12-25/root.txt.ots.bak": b"before the upgrade"}
+    for key, body in {**kept, **left_out}.items():
+        (spool / key).parent.mkdir(parents=True, exist_ok=True)
+        (spool / key).write_bytes(body)
+    return spool, kept
+
+
+def stored(s3) -> dict[str, bytes]:
+    return {o["Key"]: s3.get_object(Bucket=BUCKET, Key=o["Key"])["Body"].read()
+            for o in s3.list_objects_v2(Bucket=BUCKET).get("Contents") or []}
+
+
+def versions_of(s3, key: str) -> int:
+    return len(s3.list_object_versions(Bucket=BUCKET, Prefix=key).get("Versions") or [])
+
+
+def test_a_pass_keeps_a_second_copy_of_what_only_this_host_holds(s3, derived):
+    """The snapshots every score names by hash and the score rows were on one disk and nowhere else.
+
+    Mutation: drop the copy_derived call from ship.main, or a pattern from DERIVED, and this fails."""
+    spool, kept = derived
+    assert smain(spool) == 0
+    assert stored(s3) == kept, "each file under its own path in the spool, and nothing else"
+    head = s3.head_object(Bucket=BUCKET, Key="score/visibility_28d241e5a49e_rows.json.gz")
+    assert head["Metadata"]["sha256"] == hashlib.sha256(b"rows").hexdigest()
+    assert head.get("StorageClass", "STANDARD") == "STANDARD"        # readable at once, no restore
+    state = json.loads((spool / "second_copy.json").read_text())
+    assert (state["files"], state["copied"], state["failed"]) == (7, 7, [])
+
+
+def test_the_second_copy_sends_only_what_is_new_or_changed(s3, derived, monkeypatch):
+    """It runs every 30 minutes over thousands of files, so an unchanged one must cost nothing.
+
+    Mutation: drop the size test, the time test, the content test, or either `continue`, and this fails."""
+    spool, _ = derived
+    s3.put_bucket_versioning(Bucket=BUCKET, VersioningConfiguration={"Status": "Enabled"})
+    proof, report = "daily/2026-12-25/root.txt.ots", "score/visibility_28d241e5a49e.json"
+    # as on the host: every file is older than its copy
+    for p in spool.rglob("*"):
+        if p.is_file():
+            os.utime(p, (1_700_000_000, 1_700_000_000))
+    assert smain(spool) == 0
+    opened, real_read = [], Path.read_bytes
+    monkeypatch.setattr(Path, "read_bytes", lambda p: opened.append(p.name) or real_read(p))
+    assert smain(spool) == 0
+    assert json.loads((spool / "second_copy.json").read_text())["copied"] == 0 and opened == []
+    # the witness writes every daily.json again on each tick: a later time and the same bytes
+    day = "daily/2026-12-25/daily.json"
+    later = s3.head_object(Bucket=BUCKET, Key=day)["LastModified"].timestamp() + 5
+    os.utime(spool / day, (later, later))
+    assert smain(spool) == 0
+    assert json.loads((spool / "second_copy.json").read_text())["copied"] == 0 and opened == ["daily.json"]
+    assert versions_of(s3, proof) == versions_of(s3, report) == versions_of(s3, day) == 1
+    # the proof gains its block: another size, even with its old time kept
+    (spool / proof).write_bytes(b"proof, with its Bitcoin block")
+    os.utime(spool / proof, (1_700_000_000, 1_700_000_000))
+    # and a cycle is scored again: the same size, a later time
+    (spool / report).write_bytes(b'{"summary": []}')
+    later = s3.head_object(Bucket=BUCKET, Key=report)["LastModified"].timestamp() + 5
+    os.utime(spool / report, (later, later))
+    assert smain(spool) == 0
+    assert json.loads((spool / "second_copy.json").read_text())["copied"] == 2
+    now = stored(s3)
+    assert now[proof] == b"proof, with its Bitcoin block" and now[report] == b'{"summary": []}'
+    assert versions_of(s3, report) == 2, "the replaced copy is kept by the bucket's versioning"
+
+
+def test_a_file_rewritten_while_its_copy_was_on_the_way_is_copied_again(s3, derived, monkeypatch):
+    """The scorer and the witness run beside the shipper. A file rewritten at the same length after it was
+    read is older than its copy and the same size, and is not what the copy holds.
+
+    Mutation: let size and time decide for a file written just before its copy, and this fails."""
+    spool, kept = derived
+    report, new = "score/visibility_28d241e5a49e.json", b'{"summary": []}'
+    real_put = s3.put_object
+
+    def put_then_rewrite(**kw):
+        out = real_put(**kw)
+        if kw["Key"] == report and kw["Body"] != new:
+            (spool / report).write_bytes(new)
+            landed = s3.head_object(Bucket=BUCKET, Key=report)["LastModified"].timestamp()
+            os.utime(spool / report, (landed - 1, landed - 1))
+        return out
+
+    monkeypatch.setattr(s3, "put_object", put_then_rewrite)
+    monkeypatch.setattr(boto3, "client", lambda *a, **k: s3)
+    assert smain(spool) == 0 and smain(spool) == 0
+    assert stored(s3) == {**kept, report: new}
+
+
+def test_a_copy_that_is_gone_from_the_bucket_is_made_again(s3, derived):
+    """second_copy.json says the pass was clean; the bucket is still what is asked.
+
+    Mutation: decide from a local note instead of the listing and this fails."""
+    spool, kept = derived
+    assert smain(spool) == 0
+    s3.delete_object(Bucket=BUCKET, Key="gp/20261226T031200Z_0123456789ab/gp.json.gz")
+    assert smain(spool) == 0
+    assert stored(s3) == kept
+
+
+def test_a_bucket_that_cannot_be_listed_fails_the_pass_and_not_the_loop(s3, derived, monkeypatch):
+    """second_copy.json keeps the time of the last pass that reached the bucket, which is what the alert reads.
+
+    Mutation: let the error out of main(), or leave the pass clean, and this fails."""
+    spool, kept = derived
+    real, down = s3.get_paginator, [True]
+
+    def paginator(name):
+        if down:
+            down.pop()
+            raise EndpointConnectionError(endpoint_url="https://s3.eu-west-1.amazonaws.com")
+        return real(name)
+
+    monkeypatch.setattr(s3, "get_paginator", paginator)
+    monkeypatch.setattr(boto3, "client", lambda *a, **k: s3)
+    monkeypatch.setattr(ship, "pause", lambda seconds: None)
+    assert smain(spool) == 1 and not (spool / "second_copy.json").exists()
+    down.append(True)
+    assert ship.main(["--spool", str(spool), "--bucket", BUCKET, "--ticks", "2"]) == 0
+    assert stored(s3) == kept, "the second pass of the loop ran"
+
+
+def test_a_second_copy_that_fails_is_counted_and_the_rest_still_go_up(s3, derived, monkeypatch):
+    """Mutation: drop the read-back, swallow the failure, or ignore it in main(), and this fails."""
+    spool, kept = derived
+    real_head, bad = s3.head_object, "gp/20261226T031200Z_0123456789ab/gp.json.gz"
+
+    def short_head(**kw):
+        h = real_head(**kw)
+        return {**h, "ContentLength": h["ContentLength"] - 1} if kw["Key"] == bad else h
+
+    monkeypatch.setattr(s3, "head_object", short_head)
+    monkeypatch.setattr(boto3, "client", lambda *a, **k: s3)
+    assert smain(spool) == 1
+    state = json.loads((spool / "second_copy.json").read_text())
+    assert state["failed"] == [bad] and state["copied"] == len(kept) - 1
+    assert set(stored(s3)) == set(kept)

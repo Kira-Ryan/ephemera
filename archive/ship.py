@@ -24,6 +24,11 @@ Per cycle whose record is final (status complete or gaps - a recorded gap is shi
   5. once a cycle is shipped, verified, and older than --keep-days, delete its local files/ and
      record when. An unshipped cycle is never deleted, whatever the disk says.
 
+After the cycles, each pass copies what else only this host holds: the catalogue snapshots, the score
+reports with their rows and the daily roots, in STANDARD class, each under its own path in the spool
+(copy_derived). Every score names its snapshot by hash, and that snapshot is on one disk and nowhere
+else until it is copied.
+
 A cycle can be shipped with gaps and healed later by a resumed pull. ship.json therefore records a
 fingerprint of exactly which files the tar held, and every pass recomputes it from the current
 record: if they differ the tar is stale, so the cycle is packed and uploaded again before anything
@@ -51,7 +56,7 @@ from pathlib import Path
 
 import boto3
 from boto3.s3.transfer import TransferConfig
-from botocore.exceptions import ClientError
+from botocore.exceptions import BotoCoreError, ClientError
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "infra"))
@@ -61,6 +66,12 @@ BUCKET_DEFAULT = "ephemera-space-raw"
 REGION_DEFAULT = "eu-west-1"
 RECORD_FILES = ("cycle.json", "root.txt", "root.txt.ots", "witness.json", "MANIFEST.txt")
 SCHEMA = 1
+# What copy_derived() keeps a second copy of. The globe packs beside the reports are left out because
+# infra/r2_packs.py already publishes every one of them.
+DERIVED = ("gp/*/*", "score/visibility_*", "daily/*/daily.json", "daily/*/root.txt", "daily/*/root.txt.ots")
+# Seconds. A file last written this long before its copy was made was not being written while it was sent: it is
+# time enough for an upload of a few megabytes to hang for the SDK's one-minute timeout and be sent again.
+SETTLED_S = 120
 
 log = logging.getLogger("ephemera.ship")
 
@@ -365,6 +376,50 @@ def ship_cycle(cycle_dir: Path, s3, args) -> tuple[bool, bool]:
     return ok, uploaded
 
 
+def copy_derived(s3, bucket: str, spool: Path) -> dict:
+    """Put every file DERIVED names into the bucket under its own path in the spool, and record the pass
+    in <spool>/second_copy.json, which the ledger publishes.
+
+    What is already there is asked of the bucket, not of a note on this disk, because a note can outlive
+    the object it describes. A file the size of its copy and last written well before it is not opened. Any
+    other is compared by content, because the time alone is wrong both ways: the witness writes every
+    daily.json again on each tick with the same bytes, and a file rewritten while it was being sent is older
+    than the copy that missed it. The listing's ETag is the MD5 of an object put whole into this bucket
+    (361 of 361 checked, 26 Dec 2026), so the comparison costs no request. The bucket is versioned, so a
+    replaced copy is kept. One file's failure is logged and counted, and the rest still go up."""
+    there = {}
+    for prefix in sorted({pattern.split("/")[0] + "/" for pattern in DERIVED}):
+        for page in s3.get_paginator("list_objects_v2").paginate(Bucket=bucket, Prefix=prefix):
+            there.update({o["Key"]: (o["Size"], o["LastModified"].timestamp(), o["ETag"].strip('"'))
+                          for o in page.get("Contents") or []})
+    files = sorted(p for pattern in DERIVED for p in spool.glob(pattern))
+    copied, failed = 0, []
+    for p in files:
+        key = p.relative_to(spool).as_posix()
+        try:
+            stat = p.stat()
+            size, made, md5 = there.get(key, (None, 0.0, None))
+            if stat.st_size == size and stat.st_mtime <= made - SETTLED_S:
+                continue
+            body = p.read_bytes()
+            if hashlib.md5(body).hexdigest() == md5:
+                continue
+            digest = hashlib.sha256(body).hexdigest()
+            s3.put_object(Bucket=bucket, Key=key, Body=body, StorageClass="STANDARD", ChecksumAlgorithm="CRC32",
+                          Metadata={"sha256": digest})
+            head = s3.head_object(Bucket=bucket, Key=key)
+            if head["ContentLength"] != len(body) or head.get("Metadata", {}).get("sha256") != digest:
+                raise RuntimeError(f"did not read back as uploaded: {head['ContentLength']} bytes, expected {len(body)}")
+            copied += 1
+        except Exception as e:  # noqa: BLE001 - recorded loudly; the next file still gets its turn
+            log.error("%s: second copy failed: %s: %s", key, type(e).__name__, e)
+            failed.append(key)
+    log.info("second copy: %d files, %d copied now, %d FAILED", len(files), copied, len(failed))
+    state = {"as_of": poll.utc_now(), "files": len(files), "copied": copied, "failed": failed}
+    poll.write_json_atomic(spool / "second_copy.json", state)
+    return state
+
+
 def pause(seconds: float) -> None:
     time.sleep(seconds)
 
@@ -407,6 +462,12 @@ def main(argv: list[str] | None = None) -> int:
             passed, uploaded = ship_cycle(cycle_dir, s3, args)
             ok = passed and ok
             uploads += int(uploaded)        # only a real upload spends the budget
+        try:
+            if copy_derived(s3, args.bucket, args.spool)["failed"]:
+                ok = False
+        except (BotoCoreError, ClientError) as e:   # the bucket could not be listed; the next pass asks again
+            log.error("second copy not made: %s: %s", type(e).__name__, e)
+            ok = False
         log.info("ship pass %d: %s", n, "clean" if ok else "RECORDED ERRORS")
         if args.once or (args.ticks and n >= args.ticks):
             return 0 if ok else 1

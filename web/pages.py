@@ -67,6 +67,16 @@ def pct(x: float) -> str:
     return f"{v:.1f}%" if 0 < v < 1 else f"{v:.0f}%"
 
 
+def age_words(h: float) -> str:
+    """The headline's element age, finishing "a median of ...". The age is signed: on 25 Dec 2026 more
+    than half the public sets were newer than the files' first instant, and rounding alone printed
+    "-0 hours old" on the front page."""
+    n = round(h)
+    if n < 0:
+        return f"{-n} hour{'' if n == -1 else 's'} newer than that instant"
+    return "less than an hour old" if n == 0 else f"{n} hour{'' if n == 1 else 's'} old"
+
+
 def gb(n: int) -> str:
     return f"{n / 1e9:,.0f}"
 
@@ -509,6 +519,17 @@ def page(title: str, path: str, desc: str, current: str, body: str, ledger: dict
 # ---------------------------------------------------------------- figures
 
 
+# score/visibility.py's name for the bin of element sets newer than the instant compared. It is twice as
+# wide as the space under a point of the curve, so the curve says "newer" and its caption explains.
+NEWER_BIN = "set newer than epoch"
+
+
+def tick_anchor(x: float, left: float, right: float) -> str:
+    """The text-anchor of a date under a tick at x that keeps the whole label inside a drawing running
+    from left to right. 20 is half of "30 Dec" in the charts' 11 px monospace."""
+    return "start" if x - 20 < left else "end" if x + 20 > right else "middle"
+
+
 def cycle_strip(ledger: dict, rel: str, rows: int | None = 1, year: str | None = None, target: str | None = None,
                 label: str = "Every cycle kept") -> str:
     """One block per cycle on a real time axis, one row per 30 days, newest row first. `rows`
@@ -563,7 +584,7 @@ def cycle_strip(ledger: dict, rel: str, rows: int | None = 1, year: str | None =
             x = 6 + (day - start).total_seconds() / span * (W - 18)
             if (every and day.toordinal() % every == 0) or (not every and day.day in (1, 8, 15, 22)):
                 out.append(f'<line x1="{x:.1f}" y1="{y0 + top}" x2="{x:.1f}" y2="{y0 + ROW - bot + 4:.0f}" stroke="#283152"/>'
-                           f'<text x="{x:.1f}" y="{y0 + ROW - 8:.0f}" text-anchor="middle">{day:%d %b}</text>')
+                           f'<text x="{x:.1f}" y="{y0 + ROW - 8:.0f}" text-anchor="{tick_anchor(x, -6, W + 6)}">{day:%d %b}</text>')
             day += timedelta(days=1)
     H = ROW * len(bands)
     return (f'<figure class="z-full strip"><svg viewBox="-6 0 {W + 12:.0f} {H:.0f}" role="img" '
@@ -590,20 +611,22 @@ def visibility_curve(report: dict, cls: str = "z-side") -> str:
     def y(v: float) -> float:
         return T + (H - T - B) * (1 - (math.log10(max(v, lo)) - math.log10(lo)) / (math.log10(hi) - math.log10(lo)))
 
-    step = (W - L - R) / (len(bins) - 1)
-    pts = [(L + i * step, y(b["median_km"])) for i, b in enumerate(bins)]
+    x0 = L + 18                    # clear of the axis, or the first value is printed over the axis labels
+    step = (W - R - x0) / (len(bins) - 1)
+    pts = [(x0 + i * step, y(b["median_km"])) for i, b in enumerate(bins)]
     grid = "".join(f'<line class="grid" x1="{L}" y1="{y(v):.1f}" x2="{W - R:.0f}" y2="{y(v):.1f}"/>'
                    f'<text x="{L - 8:.0f}" y="{y(v) + 4:.1f}" text-anchor="end">{v:g} km</text>' for v in (1, 3, 10, 30))
     line = '<polyline class="line" points="' + " ".join(f"{x:.1f},{yy:.1f}" for x, yy in pts) + '"/>'
     dots = "".join(f'<circle class="dot" cx="{x:.1f}" cy="{yy:.1f}" r="4"/>'
                    f'<text class="val" x="{x:.1f}" y="{yy - 12:.1f}" text-anchor="middle">{b["median_km"]:.1f}</text>'
-                   f'<text x="{x:.1f}" y="{H - 22:.0f}" text-anchor="middle">{esc(b["bin"])}</text>'
+                   f'<text x="{x:.1f}" y="{H - 22:.0f}" text-anchor="middle">{"newer" if b["bin"] == NEWER_BIN else esc(b["bin"])}</text>'
                    f'<text x="{x:.1f}" y="{H - 8:.0f}" text-anchor="middle" opacity=".7">{b["n"]:,}</text>'
                    for (x, yy), b in zip(pts, bins))
+    newer = (' "Newer" is a public set from after the instant compared.' if any(b["bin"] == NEWER_BIN for b in bins) else "")
     return (f'<figure class="{cls} curve"><svg viewBox="0 0 {W:.0f} {H:.0f}" role="img" '
             f'aria-label="Median separation between the public and operator predictions, rising with element age.">'
             f'{grid}{line}{dots}</svg><figcaption>Median separation between the two predictions, by how old the '
-            f"public catalogue's information was. Log scale; the second line under each point is how many "
+            f"public catalogue's information was.{newer} Log scale; the second line under each point is how many "
             f'comparisons it holds. Cycle {esc(report["cycle"][6:])}, scored {esc(utc_min(report["as_of"]))} UTC.'
             f"</figcaption></figure>")
 
@@ -628,7 +651,7 @@ def visibility_history(reports: list[dict], gen: str, scope: str = "Every scored
     marks = "".join((f'<a href="#s-{esc(sha)}"><circle class="{"live" if live else "hind"}" cx="{x(t):.1f}" cy="{y(v):.1f}" r="4.5">'
                      f'<title>{esc(sha)}: {pct(v)} within 10 km at file start{"" if live else " (scored with hindsight, not comparable)"}</title>'
                      f'</circle></a>') for t, v, live, sha in pts)
-    labels = "".join(f'<text x="{x(t):.1f}" y="{H - 10:.0f}" text-anchor="middle">{t:%d %b}</text>'
+    labels = "".join(f'<text x="{x(t):.1f}" y="{H - 10:.0f}" text-anchor="{tick_anchor(x(t), 0, W)}">{t:%d %b}</text>'
                      for t in (t0, t0 + (t1 - t0) / 2, t1))
     live_n = sum(1 for p in pts if p[2])
     return (f'<figure class="z-full history"><svg viewBox="0 0 {W:.0f} {H:.0f}" role="img" '
@@ -687,7 +710,7 @@ def lede(start: dict, far: dict | None) -> str:
     return (f'<p class="lede">At the first instant of each operator file, the public catalogue puts '
             f'<b>{pct(start["within_km"]["10"])}</b> of the scored Starlink satellites within 10 km of where the '
             f'operator says they are. The middle satellite is <b>{start["median_km"]:.1f} km</b> away, with the public '
-            f'information a median of {start["median_age_h"]:.0f} hours old'
+            f'information a median of {age_words(start["median_age_h"])}'
             + (f". Where the public information is two to three days old, the two predictions are about "
                f"<b>{far['median_km']:.0f} km</b> apart" if far else "")
             + ". Both sides are predictions, and most of that spread is planned trajectory changes the public "
@@ -841,9 +864,10 @@ def scored_row(r: dict, rel: str) -> str:
         return (f'<tr class="gap" id="s-{sha}"><td>{esc(utc_min(r["first_seen_utc"]))}</td><td class="mono">{link}</td>'
                 f'<td class="num">{r["counts"]["scored"]:,}</td><td colspan="5">NOTHING SCORED: '
                 f'{r["counts"]["unreadable"]:,} unreadable, {r["counts"].get("corrupt", 0):,} no longer matching the record</td></tr>')
+    # The z in the age's format: -0.02 h is zero at this precision and must not print as -0.0.
     return (f'<tr class="{cls}" id="s-{sha}"><td>{esc(utc_min(r["first_seen_utc"]))}</td><td class="mono">{link}</td>'
             f'<td class="num">{r["counts"]["scored"]:,}</td><td class="{"" if not cls else "warnk"}">{rel_txt}</td>'
-            f'<td class="num">{rs["median_age_h"]:.1f}</td><td class="num">{rs["median_km"]:.1f}</td>'
+            f'<td class="num">{rs["median_age_h"]:z.1f}</td><td class="num">{rs["median_km"]:.1f}</td>'
             f'<td class="num">{pct(rs["within_km"]["10"])}</td><td class="num">{rs["lost"]:,}</td></tr>')
 
 
@@ -862,8 +886,9 @@ def archive_row(c: dict, rel: str, scored: set) -> str:
     gap = c["merkle_root"] is None and not in_progress
     defect = witness_defect(c)
     wb = c["wayback"]
+    # The witness takes only a cycle with a root, so a gapped one is not waiting for a stamp or a copy.
     if not wb.get("attempted"):
-        state = "follows the pull" if in_progress else "pending"
+        state = "follows the pull" if in_progress else "not copied, no root" if gap else "pending"
     elif wb["skipped"]:
         state = f"no independent copy: {esc(wb['skipped'])}"
     elif not wb["manifest_verified"]:
@@ -884,7 +909,7 @@ def archive_row(c: dict, rel: str, scored: set) -> str:
         state = f'<a href="{esc(wb["manifest_copy_url"])}">{state}</a>'
     ots = (proof_link(f"block {c['ots']['attested_block']}", c["ots"].get("proof"), rel) if c["ots"]["attested_block"] else
            "stamped, attestation pending" if c["ots"]["stamped"] else
-           "follows the pull" if in_progress else "pending")
+           "follows the pull" if in_progress else "not stamped, no root" if gap else "pending")
     files = (f"pulling now: {c['files_recorded']:,} of {c['files_listed']:,} so far" if in_progress else
              f"INCOMPLETE: {c['files_failed']:,} of {c['files_listed']:,} missing, recorded" if gap else
              f"{c['files_recorded']:,}")
