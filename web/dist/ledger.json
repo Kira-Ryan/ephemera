@@ -1,12 +1,12 @@
 {
  "schema": 2,
- "generated_utc": "2026-12-27T22:25:43Z",
+ "generated_utc": "2026-12-28T02:26:31Z",
  "poller": "A (a datacentre host in the EU; the home poller was retired on 3 Oct 2026)",
  "method": "built from each cycle's cycle.json, witness.json and ship.json in the poller's spool; coverage is the fraction of the last 24 h's minutes with a watcher heartbeat under 10 minutes old; a cadence hold is a manifest first-seen gap over 9 h; source bytes are the responses as served, stored bytes are the gzipped archive objects the shipper recorded; a block is the lowest in the cycle's own proof; a copy marked found later was located in the Wayback index afterwards and hashed against the record (probe P10)",
  "totals": {
   "cycles": 368,
   "complete": 367,
-  "attested": 366,
+  "attested": 367,
   "witness_defects": 28,
   "bytes_raw": 8338471842300,
   "bytes_stored": 3427830282240,
@@ -17,10 +17,10 @@
   "cadence_unobserved": 3
  },
  "coverage_24h": 1.0,
- "last_heartbeat_utc": "2026-12-27T22:24:13Z",
+ "last_heartbeat_utc": "2026-12-28T02:26:21Z",
  "second_copy": {
-  "as_of": "2026-12-27T22:20:33Z",
-  "files": 3355,
+  "as_of": "2026-12-28T02:22:29Z",
+  "files": 3360,
   "failed": 0
  },
  "visibility": {
@@ -73036,8 +73036,13 @@
   ],
   "latest": "cycle_df4b01bd50f5"
  },
- "catalogue_snapshots": 1138,
+ "catalogue_snapshots": 1139,
  "catalogue": [
+  {
+   "fetched_utc": "2026-12-28T00:00:47Z",
+   "records": 13076,
+   "sha12": "133002723a27"
+  },
   {
    "fetched_utc": "2026-12-27T21:57:13Z",
    "records": 13076,
@@ -73092,11 +73097,6 @@
    "fetched_utc": "2026-12-27T01:28:47Z",
    "records": 13076,
    "sha12": "ba80b7e31b33"
-  },
-  {
-   "fetched_utc": "2026-12-26T23:27:13Z",
-   "records": 13076,
-   "sha12": "c33b20d704f6"
   }
  ],
  "cycles": [
@@ -73113,7 +73113,7 @@
    "merkle_root": "e5792f5b610254d2dec88b69f029eb5c2f56b0909ad99a9a0c70d05ab7f737ed",
    "ots": {
     "stamped": true,
-    "attested_block": null,
+    "attested_block": 981892,
     "proof": "proofs/df4b01bd50f5/root.txt.ots"
    },
    "wayback": {
@@ -108465,6 +108465,15 @@
   }
  ],
  "daily_roots": [
+  {
+   "date": "2026-12-27",
+   "merkle_root": "875d1c26e23d9759f98e498dab891c7af086509840172879a4d87f633e2a3a34",
+   "built_utc": "2026-12-28T00:04:16Z",
+   "leaves": 4,
+   "excluded": [],
+   "attested_block": 981910,
+   "proof": "proofs/daily/2026-12-27/root.txt.ots"
+  },
   {
    "date": "2026-12-26",
    "merkle_root": "31ee3442730833b97978bfecfd359e991d5003def4e8a3273690858e01add92d",
