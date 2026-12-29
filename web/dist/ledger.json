@@ -1,6 +1,6 @@
 {
  "schema": 2,
- "generated_utc": "2026-12-29T18:29:14Z",
+ "generated_utc": "2026-12-29T22:29:23Z",
  "poller": "A (a datacentre host in the EU; the home poller was retired on 3 Oct 2026)",
  "method": "built from each cycle's cycle.json, witness.json and ship.json in the poller's spool; coverage is the fraction of the last 24 h's minutes with a watcher heartbeat under 10 minutes old; a cadence hold is a manifest first-seen gap over 9 h; source bytes are the responses as served, stored bytes are the gzipped archive objects the shipper recorded; a block is the lowest in the cycle's own proof; a copy marked found later was located in the Wayback index afterwards and hashed against the record (probe P10)",
  "totals": {
@@ -10,17 +10,17 @@
   "witness_defects": 28,
   "bytes_raw": 8450889297186,
   "bytes_stored": 3474059919360,
-  "bytes_stored_local": 27725291520,
-  "bytes_stored_cold_only": 3446334627840,
+  "bytes_stored_local": 18481694720,
+  "bytes_stored_cold_only": 3455578224640,
   "files": 4173549,
   "cadence_holds": 29,
   "cadence_unobserved": 3
  },
  "coverage_24h": 1.0,
- "last_heartbeat_utc": "2026-12-29T18:27:59Z",
+ "last_heartbeat_utc": "2026-12-29T22:28:06Z",
  "second_copy": {
-  "as_of": "2026-12-29T18:16:11Z",
-  "files": 3403,
+  "as_of": "2026-12-29T22:20:40Z",
+  "files": 3405,
   "failed": 0
  },
  "visibility": {
@@ -74006,8 +74006,13 @@
   ],
   "latest": "cycle_6da5d9d1b207"
  },
- "catalogue_snapshots": 1154,
+ "catalogue_snapshots": 1155,
  "catalogue": [
+  {
+   "fetched_utc": "2026-12-29T19:07:53Z",
+   "records": 13076,
+   "sha12": "ba2a010c000c"
+  },
   {
    "fetched_utc": "2026-12-29T17:03:53Z",
    "records": 13076,
@@ -74062,11 +74067,6 @@
    "fetched_utc": "2026-12-28T12:17:39Z",
    "records": 13076,
    "sha12": "f16d4ee90cb5"
-  },
-  {
-   "fetched_utc": "2026-12-28T10:14:53Z",
-   "records": 13076,
-   "sha12": "dd691fc76ef1"
   }
  ],
  "cycles": [
@@ -74357,8 +74357,8 @@
    "storage": {
     "bytes_stored": 9243596800,
     "storage_class": "DEEP_ARCHIVE",
-    "local_files": true,
-    "deleted_locally_utc": null
+    "local_files": false,
+    "deleted_locally_utc": "2026-12-29T22:20:25Z"
    }
   },
   {
