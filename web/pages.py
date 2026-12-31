@@ -182,14 +182,21 @@ def witness_defect(c: dict) -> str | None:
         return None
     if wb["skipped"]:
         return "no independent copy was made"
-    if not wb["manifest_verified"]:
+    if not wb["manifest_verified"] and not wb["manifest_waiting"]:
         return ("no copy of the manifest was found" if not wb["manifest_captured"]
-                else "the archived manifest copy is another cycle's file")
+                else "the archived manifest copy is another cycle's file" if wb["manifest_copy_sha256"]
+                else "the copy made of the manifest was never shown")
     if wb["losses"]:
         return f"{wb['losses']} of {wb['samples_total']} sample captures were lost"
-    if wb["samples_total"] and wb["samples_verified"] < wb["samples_total"]:
+    if wb["samples_verified"] + wb["samples_waiting"] < wb["samples_total"]:
         return f"only {wb['samples_verified']} of {wb['samples_total']} samples verified"
     return None
+
+
+def copy_not_shown(c: dict) -> bool:
+    """The Wayback Machine made a copy of this cycle's manifest or of a sample and does not show it yet."""
+    wb = c["wayback"]
+    return bool(wb.get("attempted")) and (wb["manifest_waiting"] or wb["samples_waiting"] > 0)
 
 
 # ---------------------------------------------------------------- the stylesheet
@@ -570,9 +577,11 @@ def cycle_strip(ledger: dict, rel: str, rows: int | None = 1, year: str | None =
             # gapped pull is red.
             cls = ("pulling" if c["status"] == "in-progress" else "miss" if not c["merkle_root"]
                    else "warn" if witness_defect(c)
-                   else "pending" if not c["wayback"].get("attempted") or not c["wayback"]["samples_total"] else "kept")
+                   else "pending" if (not c["wayback"].get("attempted") or not c["wayback"]["samples_total"]
+                                      or copy_not_shown(c)) else "kept")
             title = (f"{c['cycle'][6:]} first seen {utc_min(c['first_seen_utc'])} UTC, {c['files_recorded']:,} files"
-                     + (f", {witness_defect(c)}" if witness_defect(c) else ""))
+                     + (f", {witness_defect(c)}" if witness_defect(c) else
+                        ", copy made, not shown by the Wayback Machine yet" if copy_not_shown(c) else ""))
             out.append(f'<a href="{target}#c-{c["cycle"][6:]}"><rect class="{cls}" x="{x:.1f}" y="{y0 + top}" '
                        f'width="7" height="{ROW - top - bot:.0f}" rx="1"><title>{esc(title)}</title></rect></a>')
         # Ticks: weekly on a 30-day row, every other day on a shorter row, daily on a very short one,
@@ -770,13 +779,14 @@ def copy_gap(ledger: dict) -> str:
     Counting 43 defects across 78 cycles reads as historical blemish. On 24 Sep 2026 the 35 most
     recent cycles had failed in an unbroken run since 12 Sep, which is a thing that broke on a date
     and is still broken, and no prose anywhere said so. Cycles arrive newest first (build.py sorts
-    reverse on first_seen_utc). A cycle the witness has not attempted yet claims nothing either way,
-    so it is skipped rather than counted. A run of one or two is ordinary throttling, not an outage.
+    reverse on first_seen_utc). A cycle the witness has not attempted yet, or whose copy is made and not
+    shown yet, claims nothing either way, so it is skipped rather than counted. A run of one or two is
+    ordinary throttling, not an outage.
     Returns "" when the copies are healthy, so this disappears by itself when they recover."""
     run = 0
     for c in ledger["cycles"]:
         wb = c["wayback"]
-        if not wb.get("attempted"):
+        if not wb.get("attempted") or wb["manifest_waiting"]:
             continue
         # The run breaks on a verified MANIFEST copy, not on a perfect one. A cycle whose file list
         # was copied and verified has an independent copy even if one of its ten sampled files was
@@ -785,7 +795,7 @@ def copy_gap(ledger: dict) -> str:
             if run < 3:
                 return ""
             return (f' The independent copies have been failing since {esc(utc_min(c["first_seen_utc"]))} UTC: '
-                    f'the {run} cycles caught since then have no verified copy of their file list. Their rows '
+                    f'{run} cycles caught since then have no verified copy of their file list. Their rows '
                     f'say so. Why is not diagnosed yet.')
         run += 1
     return ""
@@ -821,10 +831,12 @@ def archive_pulls(ledger: dict, rel: str, more: bool) -> str:
 
 
 def verify_kit(ledger: dict) -> dict | None:
-    """The newest cycle a stranger can run all three checks on, so it needs a proof file to fetch."""
+    """The newest cycle a stranger can run all three checks on, so it needs a proof file to fetch and a copy
+    that was read back and matched. A copy the Wayback Machine has only made has an address too, which
+    answers 404, and no hash to print beside it."""
     latest = next((c for c in ledger["cycles"]
                    if c["merkle_root"] and c["ots"]["attested_block"] and c["ots"].get("proof")
-                   and c["wayback"]["manifest_copy_url"]), None)
+                   and c["wayback"]["manifest_verified"] and c["wayback"]["manifest_copy_url"]), None)
     return latest
 
 
@@ -841,7 +853,8 @@ def kit_is_stale(ledger: dict, kit: dict) -> str:
     if not newest or newest["cycle"] == kit["cycle"]:
         return ""
     failed = sum(1 for c in ledger["cycles"] if (c["first_seen_utc"] or "") > kit["first_seen_utc"]
-                 and c["wayback"].get("attempted") and not c["wayback"]["manifest_verified"])
+                 and c["wayback"].get("attempted") and not c["wayback"]["manifest_verified"]
+                 and not c["wayback"]["manifest_waiting"])
     why = (f"the independent copies of {n_cycles(failed)} since then failed" if failed
            else "cycles since then do not have all of these yet")
     return (f' Cycle {esc(kit["cycle"][6:])} was first seen {esc(utc_min(kit["first_seen_utc"]))} UTC and is not the '
@@ -893,12 +906,18 @@ def archive_row(c: dict, rel: str, scored: set) -> str:
         state = f"no independent copy: {esc(wb['skipped'])}"
     elif not wb["manifest_verified"]:
         state = (("manifest: NO COPY FOUND" if not wb["manifest_captured"]
-                  else "manifest COPY DOES NOT MATCH (the archived copy is another cycle's manifest)")
+                  else "manifest copy made, not shown yet" if wb["manifest_waiting"]
+                  else "manifest COPY DOES NOT MATCH (the archived copy is another cycle's manifest)" if wb["manifest_copy_sha256"]
+                  else "manifest copy made, NEVER SHOWN")
                  + f", {wb['samples_verified']}/{wb['samples_total']} samples verified")
+        if wb["samples_waiting"]:
+            state += f", {wb['samples_waiting']} not shown yet"
         if wb["losses"]:
             state += f", {wb['losses']} lost"
     elif wb["samples_total"]:
         state = f"manifest ok, {wb['samples_verified']}/{wb['samples_total']} samples verified"
+        if wb["samples_waiting"]:
+            state += f", {wb['samples_waiting']} not shown yet"
         if wb["losses"]:
             state += f", {wb['losses']} lost"
         if wb.get("found_later"):
@@ -1280,7 +1299,8 @@ def archive(ledger: dict, pack_mb: float | None, year: str | None = None) -> str
   <nav class="months z-full" aria-label="Months" id="cycles">{links}<label><input type="checkbox" id="only-defects"> only rows with a defect</label></nav>
   <div class="tablewrap"><table>
     <caption>Every cycle of {esc(year)}, newest first. Amber marks a cycle whose own pull succeeded but whose independent
-    copy did not; red is an incomplete pull, kept and printed. As of {esc(gen)} UTC.</caption>
+    copy did not; red is an incomplete pull, kept and printed. Not shown yet means the Wayback Machine made the copy and
+    does not serve it yet; the witness asks again for a week before it records a loss. As of {esc(gen)} UTC.</caption>
     <thead><tr><th scope="col">first seen (utc)</th><th scope="col">cycle</th><th scope="col" class="num">files</th>
       <th scope="col" class="num">source gb</th><th scope="col">merkle root</th><th scope="col">opentimestamps</th>
       <th scope="col">wayback machine</th><th scope="col">held</th></tr></thead>

@@ -19,8 +19,11 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "archive"))
 import build  # noqa: E402
-from test_build import CHROME, REPO, make_spool, serve as _serve  # noqa: E402
+import pages  # noqa: E402
+import witness  # noqa: E402
+from test_build import CHROME, REPO, make_spool, serve as _serve, write_root  # noqa: E402
 
 NOW = datetime(2026, 9, 1, 12, 0, tzinfo=timezone.utc)
 TLE1 = "1 25544U 98067A   26245.50000000  .00016717  00000-0  10270-3 0  9005"
@@ -711,7 +714,7 @@ def test_a_run_of_failing_independent_copies_is_named_not_just_counted(tmp_path)
     assert build.main(["--spool", str(spool), "--out", str(out)]) == 0
     for doc in (text((out / "index.html").read_text(encoding="utf-8")), text(page_at(out, "archive"))):
         assert "The independent copies have been failing since" in doc
-        assert "the 4 cycles caught since then have no verified copy of their file list" in doc
+        assert "4 cycles caught since then have no verified copy of their file list" in doc
         assert "Why is not diagnosed yet." in doc
 
 
@@ -726,6 +729,128 @@ def test_healthy_copies_say_nothing_at_all(tmp_path):
     out = tmp_path / "dist"
     assert build.main(["--spool", str(spool), "--out", str(out)]) == 0
     assert "The independent copies have been failing" not in (out / "index.html").read_text(encoding="utf-8")
+
+
+class Wayback:
+    """Save Page Now answers success and a timestamp, and the copy's own address answers `status`. The records
+    below come from the witness's own code, so they are what it writes on the server."""
+
+    def __init__(self, status: int, body: bytes = b""):
+        self.status, self.body = status, body
+
+    def reply(self, status: int, body: bytes):
+        return type("Reply", (), {"status_code": status, "content": body, "text": body.decode("latin-1"),
+                                  "json": lambda _: json.loads(body)})()
+
+    def post(self, url, **kw):
+        return self.reply(200, b'{"job_id": "j"}')
+
+    def get(self, url, **kw):
+        return (self.reply(200, b'{"status": "success", "timestamp": "20260901130000"}') if "/save/status/" in url
+                else self.reply(self.status, self.body))
+
+
+def _captured(session: Wayback, name: str) -> dict:
+    url = f"https://api.example.invalid/{name}"
+    return {"name": name, **witness.capture(session, "https://web.archive.org", url, "00" * 32, auth=("a", "s")), "attempts": 1}
+
+
+def _given_up(session: Wayback, name: str) -> dict:
+    old = {**_captured(session, name), "submitted_utc": "2026-08-20T00:00:00Z"}
+    assert witness.verify_late(session, old, "00" * 32, name, "cycle") is None and old["gave_up"]
+    return old
+
+
+MATCHED = {"verified": True, "timestamp": "1", "id_url": "https://web.archive.org/web/1id_/x", "sha256_of_copy": "ab" * 32}
+COPY_STATES = {
+    # state: (manifest, samples not verified, what the row says, the defect, the block on the strip)
+    "nothing shown yet": (lambda: _captured(Wayback(404), "MANIFEST.txt"), 3, lambda n: _captured(Wayback(404), n),
+                          "manifest copy made, not shown yet, 7/10 samples verified, 3 not shown yet", None, "pending"),
+    "the server is busy": (lambda: _captured(Wayback(503), "MANIFEST.txt"), 0, None,
+                           "manifest copy made, not shown yet, 10/10 samples verified", None, "pending"),
+    "one sample not shown": (lambda: dict(MATCHED), 1, lambda n: _captured(Wayback(404), n),
+                             "manifest ok, 9/10 samples verified, 1 not shown yet", None, "pending"),
+    "another cycle's list": (lambda: _captured(Wayback(200, b"other"), "MANIFEST.txt"), 0, None,
+                             "manifest COPY DOES NOT MATCH (the archived copy is another cycle's manifest), 10/10 samples verified",
+                             "the archived manifest copy is another cycle's file", "warn"),
+    "never shown in a week": (lambda: _given_up(Wayback(404), "MANIFEST.txt"), 1, lambda n: _given_up(Wayback(404), n),
+                              "manifest copy made, NEVER SHOWN, 9/10 samples verified, 1 lost",
+                              "the copy made of the manifest was never shown", "warn"),
+    "a sample lost while the list waits": (lambda: _captured(Wayback(404), "MANIFEST.txt"), 1, lambda n: _given_up(Wayback(404), n),
+                                           "manifest copy made, not shown yet, 9/10 samples verified, 1 lost",
+                                           "1 of 10 sample captures were lost", "warn"),
+    "a sample that does not match": (lambda: dict(MATCHED), 1, lambda n: _captured(Wayback(200, b"other"), n),
+                                     "manifest ok, 9/10 samples verified", "only 9 of 10 samples verified", "warn"),
+}
+
+
+def _in_state(spool: Path, sha: str, state: str) -> None:
+    manifest, unverified, sample = COPY_STATES[state][:3]
+    w_path = spool / f"cycle_{sha}" / "witness.json"
+    w = json.loads(w_path.read_text())
+    w["wayback"] = {"manifest": manifest(), "samples": {
+        str(k): sample(f"f{k}") if k < unverified else {"name": f"f{k}", **MATCHED} for k in range(10)}}
+    w_path.write_text(json.dumps(w))
+
+
+@pytest.mark.parametrize("state", COPY_STATES)
+def test_a_copy_is_called_wrong_or_lost_only_once_that_is_known(tmp_path, monkeypatch, state):
+    """The Wayback Machine can make a copy and show it hours or days later. Until 31 Dec 2026 the row of such a
+    cycle said that the archived copy was another cycle's manifest, which nobody had compared.
+
+    Mutations: make build.waiting always False, or drop the manifest_waiting test from either
+    witness_defect or from archive_row, and the first two states fail; drop copy_not_shown from the strip
+    and the third fails; call every unread copy waiting and the last week's state fails."""
+    monkeypatch.setattr(witness, "pause", lambda s: None)
+    says, defect, block = COPY_STATES[state][3:]
+    spool = make_spool(tmp_path, NOW)
+    add_catalogue(spool)
+    sha = _with_failing_copies(spool, 1)[0]
+    _in_state(spool, sha, state)
+    out = tmp_path / "dist"
+    assert build.main(["--spool", str(spool), "--out", str(out)]) == 0
+    ledger = json.loads((out / "ledger.json").read_text(encoding="utf-8"))
+    c = next(c for c in ledger["cycles"] if c["cycle"] == f"cycle_{sha}")
+    assert build.witness_defect(c) == pages.witness_defect(c) == defect
+    assert ledger["totals"]["witness_defects"] == 1 + bool(defect)          # the fixture has one of its own
+    row = re.search(rf'<tr class="(\w*)" id="c-{sha}">.*?</tr>', page_at(out, "archive"), flags=re.S)
+    assert row.group(1) == ("warn" if defect else "")
+    assert re.search(r'<td class="state wrap">(.*?)</td>', row.group(0)).group(1) in (
+        says.replace("'", "&#x27;"), says, f'<a href="{MATCHED["id_url"]}">{says}</a>')
+    rect = re.search(rf'#c-{sha}"><rect class="(\w+)"[^>]*><title>([^<]*)</title>', (out / "index.html").read_text(encoding="utf-8"))
+    assert rect.group(1) == block
+    assert rect.group(2).endswith("9,000 files, " + (defect.replace("'", "&#x27;") if defect else
+                                                     "copy made, not shown by the Wayback Machine yet"))
+
+
+def test_copies_not_shown_yet_are_not_a_failure_and_never_the_worked_example(tmp_path, monkeypatch):
+    """On 31 Dec 2026 the front page offered the newest cycle as the copy to check, with an address that
+    answered 404 and no hash, and said the copies had been failing.
+
+    Mutations: drop manifest_verified from pages.verify_kit, or manifest_waiting from kit_is_stale or from
+    copy_gap, and this fails."""
+    monkeypatch.setattr(witness, "pause", lambda s: None)
+    spool = make_spool(tmp_path, NOW)
+    add_catalogue(spool)
+    add_score(spool)
+    shas = _with_failing_copies(spool, 4)
+    for i, sha in enumerate(shas):
+        _in_state(spool, sha, "nothing shown yet")
+        write_root(spool / f"cycle_{sha}", sha[:2] * 32, 967000 + i)       # so only the copy stands in its way
+    out = tmp_path / "dist"
+    assert build.main(["--spool", str(spool), "--out", str(out)]) == 0
+    front, check = (out / "index.html").read_text(encoding="utf-8"), page_at(out, "check")
+    assert "have been failing" not in text(front) + text(page_at(out, "archive")) + text(check)
+    for doc in (front, check):
+        assert "20260831060000id_" in doc and "20260901130000id_" not in doc
+        assert "<code></code>" not in doc
+    assert "for cycle aaaaaaaaaaaa , the newest" in text(front) and "is not the newest one" in text(check)
+    assert "cycles since then do not have all of these yet" in text(check) and "since then failed" not in text(check)
+    # a copy that is another cycle's list has an address and a hash, and is no example either
+    _in_state(spool, shas[0], "another cycle's list")
+    assert build.main(["--spool", str(spool), "--out", str(out)]) == 0
+    assert "20260831060000id_" in (out / "index.html").read_text(encoding="utf-8")
+    assert "the independent copies of 1 cycle since then failed" in text(page_at(out, "check"))
 
 
 def test_a_stale_worked_example_says_which_cycle_it_is(tmp_path):

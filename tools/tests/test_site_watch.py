@@ -24,6 +24,11 @@ from test_build import serve  # noqa: E402
 
 BUILT = datetime(2026, 12, 26, 12, 0, tzinfo=timezone.utc)
 AGES_H = (2, 10, 18, 26, 50)        # how long before the build each set was first seen, newest first
+# What archive/witness.py writes for a manifest copy: refused, made and not shown yet, and another set's list.
+REFUSED = {"via": "spn2", "error": "SPN2 submit refused (HTTP 401): You need to be logged in to use Save Page Now."}
+NOT_SHOWN = {"via": "spn2", "timestamp": "20261226020000", "error": "id_ fetch HTTP 404", "attempts": 1, "verify_attempts": 40}
+WRONG_FILE = {"via": "spn2", "timestamp": "20261226020000", "sha256_of_copy": "ab" * 32, "verified": False,
+              "error": "id_ copy hash mismatch: got abababababababab..., recorded 0000000000000000..."}
 
 
 def utc(dt: datetime) -> str:
@@ -79,7 +84,7 @@ def found(spool: Path, now: datetime = BUILT + timedelta(hours=1), **kw) -> list
 def test_nothing_is_said_while_everything_runs(tmp_path):
     spool = running(tmp_path)
     assert found(spool) == []
-    # nor for the ordinary waits: a held feed, a missed snapshot, a set still being pulled, one lost copy,
+    # nor for the ordinary waits: a held feed, a missed snapshot, a set still being pulled, two lost copies,
     # and a set a day old whose files go in the next pass
     for i, age in enumerate(AGES_H):
         edit(spool / name(i) / "cycle.json", lambda r: r.update(first_seen_utc=utc(BUILT - timedelta(hours=age + 14.5))))
@@ -87,8 +92,23 @@ def test_nothing_is_said_while_everything_runs(tmp_path):
             shutil.rmtree(spool / name(i) / "files")
     edit(spool / "gp" / "s" / "record.json", lambda r: r.update(fetched_utc=utc(BUILT - timedelta(hours=12.3))))
     edit(spool / name(0) / "cycle.json", lambda r: r.update(status="in-progress", merkle_root=None))
-    edit(spool / name(1) / "witness.json", lambda w: w["wayback"]["manifest"].update(verified=False))
+    copies(spool, WRONG_FILE, 1, 2)
     assert found(spool) == []
+    # nor for copies the Wayback Machine made and is late to show: the newest it shows is 64.5 hours old here
+    copies(spool, NOT_SHOWN, 2, 3)
+    assert found(spool) == []
+    copies(spool, NOT_SHOWN, 1)
+    assert found(spool) == []
+
+
+def copies(s: Path, manifest: dict, *sets: int) -> None:
+    for i in sets:
+        edit(s / name(i) / "witness.json", lambda w: w["wayback"].update(manifest=manifest))
+
+
+def show_nothing_for_days(s: Path) -> None:
+    edit(s / name(4) / "cycle.json", lambda r: r.update(first_seen_utc=utc(BUILT - timedelta(hours=80))))
+    copies(s, NOT_SHOWN, 1, 2, 3)
 
 
 def drop_scores(s: Path) -> None:
@@ -136,8 +156,9 @@ STOPPED = {
     "witness dead": ("Witness: 1 set (000000000002) not stamped", lambda s: (s / name(2) / "witness.json").unlink()),
     "stamping broken": ("Witness: 1 set (000000000002) not stamped", lambda s: edit(
         s / name(2) / "witness.json", lambda w: w.update(ots={}))),
-    "copies refused": ("Witness: the newest 3 sets", lambda s: [edit(
-        s / name(i) / "witness.json", lambda w: w["wayback"]["manifest"].update(verified=False)) for i in (1, 2, 3)]),
+    "copies refused": ("Witness: the Wayback Machine has no matching copy of the newest 3 sets", lambda s: copies(s, REFUSED, 1, 2, 3)),
+    "copies of the wrong file": ("Witness: the Wayback Machine has no matching copy of the newest 3 sets", lambda s: copies(s, WRONG_FILE, 1, 2, 3)),
+    "copies never shown": ("Witness: the Wayback Machine shows no copy of any set from the last 80.0 hours", show_nothing_for_days),
 }
 
 

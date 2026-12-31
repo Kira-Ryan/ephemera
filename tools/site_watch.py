@@ -34,7 +34,8 @@ CATALOGUE_H = 24.0      # asked every 2 h, stored only when it changed (12.3)
 SETTLED_H = 12.0        # by now a set is stamped, scored and in cold storage (2.4)
 ON_DISK_H = 36.0        # its files are freed a day after it was first seen (24.5)
 SECOND_COPY_H = 6.0     # copied every 30 minutes
-COPIES_IN_A_ROW = 3     # sets with no verified copy; two in a row is ordinary, four was a refused login (14 Nov 2026)
+COPY_SHOWN_H = 72.0     # the Wayback Machine can make a copy and show it only days later (31.8 with none shown)
+COPIES_IN_A_ROW = 3     # sets with no copy made; two in a row is ordinary, four was a refused login (14 Nov 2026)
 
 
 def parse_utc(s: str) -> datetime:
@@ -98,10 +99,17 @@ def problems(ledger: dict, now: datetime, max_site_age_h: float = SITE_H) -> lis
     unstamped = [c for c in whole if not c["ots"]["stamped"]]
     if unstamped:
         found.append(f"Witness: {names(unstamped)} not stamped after {SETTLED_H:.0f} hours.")
-    tried = [c for c in cycles if c["wayback"]["attempted"]][:COPIES_IN_A_ROW]
-    if len(tried) == COPIES_IN_A_ROW and not any(c["wayback"]["manifest_verified"] for c in tried):
-        found.append(f"Witness: the newest {names(tried)} have no verified copy in the Wayback Machine. A set can only be "
-                     "copied while SpaceX is serving it.")
+    # A copy the Wayback Machine made and does not show yet is not a failure: the witness fetches it again for
+    # a week, and nothing else can be done about it. None shown for days is worth knowing.
+    tried = [c for c in cycles if c["wayback"]["attempted"]]
+    newest = tried[:COPIES_IN_A_ROW]
+    unseen = before_build(next((c["first_seen_utc"] for c in tried if c["wayback"]["manifest_verified"]), None))
+    if len(newest) == COPIES_IN_A_ROW and not any(c["wayback"]["manifest_verified"] or c["wayback"]["manifest_waiting"] for c in newest):
+        found.append(f"Witness: the Wayback Machine has no matching copy of the newest {names(newest)}. A set can only be copied "
+                     "while SpaceX is serving it.")
+    elif newest and not newest[0]["wayback"]["manifest_verified"] and unseen > COPY_SHOWN_H:
+        found.append(f"Witness: the Wayback Machine shows no copy of any set from the last {unseen:.1f} hours. One it has made "
+                     "is asked for again for a week and then counts as lost.")
     return found
 
 

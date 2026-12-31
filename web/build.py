@@ -108,6 +108,13 @@ def proof_state(rec_dir: Path, root: str | None, recorded_block: int | None, sit
     return (blocks[0] if blocks else None), f"{site_dir}/root.txt.ots"
 
 
+def waiting(entry: dict) -> bool:
+    """A copy the Wayback Machine made and does not show yet. The witness fetches it again for a week
+    (archive/witness.py, unserved), and until it gives up there is no verdict: nothing was compared."""
+    return (bool(entry.get("timestamp")) and not entry.get("verified") and not entry.get("gave_up")
+            and str(entry.get("error") or "").startswith("id_ fetch HTTP"))
+
+
 def with_late_copies(wb: dict, late: dict) -> dict:
     """A cycle's Wayback state once its late-found copies are counted. A sample with no matching copy
     stays unverified and is a loss, so the row and the defect count still say so."""
@@ -117,7 +124,7 @@ def with_late_copies(wb: dict, late: dict) -> dict:
     verified = sum(1 for s in samples if s["verified"])
     return {**wb, "manifest_verified": True, "manifest_captured": True, "manifest_error": None,
             "manifest_copy_url": late["manifest"]["id_url"], "manifest_copy_sha256": late["manifest"]["sha256_of_copy"],
-            "samples": samples, "samples_verified": verified, "losses": len(samples) - verified,
+            "samples": samples, "samples_verified": verified, "samples_waiting": 0, "losses": len(samples) - verified,
             "found_later": late["checked_utc"][:10]}
 
 
@@ -160,8 +167,10 @@ def load_cycles(spool: Path) -> list[dict]:
                 # the page must not spell them the same way.
                 "manifest_verified": bool(man.get("verified")),
                 "manifest_captured": bool(man.get("timestamp")),
+                "manifest_waiting": waiting(man),
                 "manifest_error": man.get("error"),
                 "samples_verified": sum(1 for s in samples.values() if s.get("verified")),
+                "samples_waiting": sum(1 for s in samples.values() if waiting(s)),
                 "samples_total": len(samples),
                 "losses": sum(1 for s in samples.values() if s.get("gave_up")),
                 "skipped": wb.get("skipped"),
@@ -341,13 +350,15 @@ def witness_defect(c: dict) -> str | None:
     if wb["skipped"]:
         return "no independent copy was made"
     # verified implies captured, so ask that first: an older witness record may carry the verdict
-    # without the capture timestamp, and that is not a missing capture.
-    if not wb["manifest_verified"]:
+    # without the capture timestamp, and that is not a missing capture. A copy that was made and is not
+    # shown yet has no verdict, so it is no defect. Only a copy that was read can be the wrong file.
+    if not wb["manifest_verified"] and not wb["manifest_waiting"]:
         return ("no copy of the manifest was found" if not wb["manifest_captured"]
-                else "the archived manifest copy is another cycle's file")
+                else "the archived manifest copy is another cycle's file" if wb["manifest_copy_sha256"]
+                else "the copy made of the manifest was never shown")
     if wb["losses"]:
         return f"{wb['losses']} of {wb['samples_total']} sample captures were lost"
-    if wb["samples_total"] and wb["samples_verified"] < wb["samples_total"]:
+    if wb["samples_verified"] + wb["samples_waiting"] < wb["samples_total"]:
         return f"only {wb['samples_verified']} of {wb['samples_total']} samples verified"
     return None
 

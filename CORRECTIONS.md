@@ -54,3 +54,15 @@ it. Entries before 7 Sep 2026 predate the public repository.
 - 2026-12-26 - `README.md` and `web/README.md` said for about three hours that an hourly check ran outside
   the server. GitHub had been asked for one and had not started it once (probe P11). The check now starts
   from each build and waits five hours, and both files say so.
+- 2026-12-31 - The Wayback Machine can make a copy and show it only hours or days later. The site took a copy
+  that was not shown yet for a finished one, and so published these.
+  - **"The archived copy is another cycle's manifest"**, of nine cycles in 47 builds between 25 Sep and
+    31 Dec. Nothing had been compared. Six were shown later and match; the three of 30 and 31 Dec were
+    still awaited when this was written. The row now says "made, not shown yet", and such a copy is not
+    counted as a defect until the witness gives up on it, after a week.
+  - **The worked example of "Check it yourself"** named a cycle with no verified copy in 11 builds since
+    8 Nov. In nine of them, on 18 Nov and from 30 Dec at 22:31 UTC, the link answered 404 and no SHA-256
+    was printed; in two, on 19 Dec, the copy was another cycle's list. The example is now the newest cycle
+    whose copy was read back and matches.
+  - **"The independent copies have been failing"**, on the front page in two builds of 18 Nov and one of
+    31 Dec. They were late, and all three of November match.

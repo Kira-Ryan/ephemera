@@ -246,6 +246,10 @@ def test_a_copy_found_later_changes_the_row_and_the_count(tmp_path, monkeypatch)
     spool = scored_spool(tmp_path)
     sha = _with_failing_copies(spool, 1)[0]
     before = build.build_ledger(spool, NOW)["totals"]["witness_defects"]
+    w_path = spool / f"cycle_{sha}" / "witness.json"       # one sample was made and is not shown to the witness yet
+    w = json.loads(w_path.read_text())
+    w["wayback"]["samples"]["3"] = {"name": "f3", "timestamp": "20260913053100", "error": "id_ fetch HTTP 404"}
+    w_path.write_text(json.dumps(w))
     late_file(tmp_path, monkeypatch, f"cycle_{sha}", [f"f{k}" for k in range(10)])
     ledger, out = built_from(spool, tmp_path)
     assert ledger["totals"]["witness_defects"] == before - 1
