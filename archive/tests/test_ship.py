@@ -530,13 +530,19 @@ def derived(tmp_path):
     spool = tmp_path / "spool"
     kept = {"gp/20261226T031200Z_0123456789ab/gp.json.gz": b"snapshot bytes",
             "gp/20261226T031200Z_0123456789ab/record.json": b'{"sha256": "ab"}',
+            "supgp/20261231T131039Z_a38319ed179f/starlink.csv.gz": b"supplemental snapshot bytes",
+            "supgp/20261231T131039Z_a38319ed179f/record.json": b'{"sha256": "a3"}',
+            "first_states/first_28d241e5a49e.csv.gz": b"first states",
+            "first_states/first_28d241e5a49e.json": b'{"rows": 1}',
             "score/visibility_28d241e5a49e.json": b'{"summary": {}}',
             "score/visibility_28d241e5a49e_rows.json.gz": b"rows",
             "daily/2026-12-25/daily.json": b'{"date": "2026-12-25"}',
             "daily/2026-12-25/root.txt": b"d4" * 32 + b"\n",
             "daily/2026-12-25/root.txt.ots": b"proof, no block yet"}
     left_out = {"score/globe_28d241e5a49e.json": b"published by infra/r2_packs.py",
-                "score/run.json": b"{}", "daily/2026-12-25/root.txt.ots.bak": b"before the upgrade"}
+                "score/run.json": b"{}", "daily/2026-12-25/root.txt.ots.bak": b"before the upgrade",
+                "supgp/state.json": b"{}", "supgp/STOPPED.json": b"{}", "first_states/run.json": b"{}",
+                "first_states/.tmp_first_28d241e5a49e.csv.gz": b"half a table"}
     for key, body in {**kept, **left_out}.items():
         (spool / key).parent.mkdir(parents=True, exist_ok=True)
         (spool / key).write_bytes(body)
@@ -563,7 +569,7 @@ def test_a_pass_keeps_a_second_copy_of_what_only_this_host_holds(s3, derived):
     assert head["Metadata"]["sha256"] == hashlib.sha256(b"rows").hexdigest()
     assert head.get("StorageClass", "STANDARD") == "STANDARD"        # readable at once, no restore
     state = json.loads((spool / "second_copy.json").read_text())
-    assert (state["files"], state["copied"], state["failed"]) == (7, 7, [])
+    assert (state["files"], state["copied"], state["failed"]) == (11, 11, [])
 
 
 def test_the_second_copy_sends_only_what_is_new_or_changed(s3, derived, monkeypatch):

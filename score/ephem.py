@@ -105,16 +105,25 @@ def parse_record(lines: list[str], index: int, path: Path) -> Record:
         raise ValueError(f"{path.name} record {index} (line {base + 1}): {e}") from e
 
 
+def header(lines: list[str], filename: str) -> dict:
+    """The four header lines as created, start, stop, step_s, source and cov_frame; raises on any other
+    shape. It needs only the head of a file, so score/first_states.py reads it without the rest."""
+    if len(lines) < HEADER_LINES or not lines[0].startswith("created:") or not lines[2].startswith("ephemeris_source:"):
+        raise ValueError(f"{filename}: header does not match the published format")
+    m = _HDR2.match(lines[1])
+    if not m:
+        raise ValueError(f"{filename}: line 2 does not match the published format: {lines[1][:80]!r}")
+    return {"created": _utc(lines[0][len("created:"):].removesuffix(" UTC")), "start": _utc(m.group(1)),
+            "stop": _utc(m.group(2)), "step_s": int(m.group(3)), "source": lines[2][len("ephemeris_source:"):],
+            "cov_frame": lines[3].strip()}
+
+
 def read(path: Path, indices: list[int] | None = None) -> Ephemeris:
     """Parse one file. With `indices`, only those record positions are parsed (the scorer samples
     every N minutes and has no use for the other 4,000 rows); the header is always checked."""
     path = Path(path)
     lines = read_lines(path)
-    if len(lines) < HEADER_LINES or not lines[0].startswith("created:") or not lines[2].startswith("ephemeris_source:"):
-        raise ValueError(f"{path.name}: header does not match the published format")
-    m = _HDR2.match(lines[1])
-    if not m:
-        raise ValueError(f"{path.name}: line 2 does not match the published format: {lines[1][:80]!r}")
+    head = header(lines, path.name)
     n = record_count(lines)
     norad, name = parse_name(path.name)
     wanted = range(n) if indices is None else indices
@@ -123,7 +132,4 @@ def read(path: Path, indices: list[int] | None = None) -> Ephemeris:
         if not 0 <= i < n:
             raise ValueError(f"{path.name}: record index {i} outside 0..{n - 1}")
         recs.append(parse_record(lines, i, path))
-    return Ephemeris(norad=norad, object_name=name, created=_utc(lines[0][len("created:"):].removesuffix(" UTC")),
-                     start=_utc(m.group(1)), stop=_utc(m.group(2)), step_s=int(m.group(3)),
-                     source=lines[2][len("ephemeris_source:"):], cov_frame=lines[3].strip(),
-                     record_count=n, records=tuple(recs))
+    return Ephemeris(norad=norad, object_name=name, **head, record_count=n, records=tuple(recs))

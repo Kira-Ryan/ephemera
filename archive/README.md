@@ -66,7 +66,15 @@ poller and one cycle's failure never stops another (D16).
 uploaded to S3 Glacier Deep Archive with its SHA-256 in the object metadata, verified by HEAD, and
 recorded in `<cycle>/ship.json`; the small records go beside it in STANDARD; local `files/` are
 deleted only after a verified upload and three days (D15 amendment). Each pass then copies the
-catalogue snapshots, the score reports with their rows and the daily roots into the same bucket in
-STANDARD, each under its own path in the spool, sending only what is new or changed, and records the
-pass in `<spool>/second_copy.json`. The AWS account guard (`infra/guard.py`) runs first and cannot be
-skipped.
+catalogue and SupGP snapshots, the first-state tables, the score reports with their rows and the daily
+roots into the same bucket in STANDARD, each under its own path in the spool, sending only what is new
+or changed, and records the pass in `<spool>/second_copy.json`. The AWS account guard
+(`infra/guard.py`) runs first and cannot be skipped.
+
+`supgp_pull.py` keeps each update of CelesTrak's supplemental GP element sets for Starlink under
+`<spool>/supgp/<UTC stamp>_<sha12>/`, as `gp_pull.py` keeps the Space-Track catalogue under
+`<spool>/gp/`. It follows CelesTrak's usage policy as read on 31 Dec 2026 (probe P12): it asks the
+small directory query first and downloads the CSV only when the file has changed, never sooner than
+two hours after its last request, and when it is answered with anything but HTTP 200 it ends the
+pass. For a 301, 403, 404 or any other answer outside 500 to 599 it also writes
+`<spool>/supgp/STOPPED.json` and asks nothing more until a person has read that file and removed it.

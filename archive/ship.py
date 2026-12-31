@@ -67,8 +67,11 @@ REGION_DEFAULT = "eu-west-1"
 RECORD_FILES = ("cycle.json", "root.txt", "root.txt.ots", "witness.json", "MANIFEST.txt")
 SCHEMA = 1
 # What copy_derived() keeps a second copy of. The globe packs beside the reports are left out because
-# infra/r2_packs.py already publishes every one of them.
-DERIVED = ("gp/*/*", "score/visibility_*", "daily/*/daily.json", "daily/*/root.txt", "daily/*/root.txt.ots")
+# infra/r2_packs.py already publishes every one of them. Under supgp/ only the snapshot directories match,
+# not the puller's state.json and STOPPED.json beside them; under first_states/ only the tables and their
+# records, not run.json, which is written again on every pass, nor a table still being written.
+DERIVED = ("gp/*/*", "supgp/*/*", "first_states/first_*", "score/visibility_*",
+           "daily/*/daily.json", "daily/*/root.txt", "daily/*/root.txt.ots")
 # Seconds. A file last written this long before its copy was made was not being written while it was sent: it is
 # time enough for an upload of a few megabytes to hang for the SDK's one-minute timeout and be sent again.
 SETTLED_S = 120

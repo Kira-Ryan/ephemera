@@ -29,7 +29,9 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "score"))
 import brand  # noqa: E402
+import first_states  # noqa: E402
 import pages  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[1]
@@ -128,6 +130,20 @@ def with_late_copies(wb: dict, late: dict) -> dict:
             "found_later": late["checked_utc"][:10]}
 
 
+def first_state_rows(spool: Path, rec: dict, files_here: bool) -> int | None:
+    """How many files of a cycle have their first state in its table, or None when it has no table. While
+    the cycle's files are on the disk, a table made from other files than its record now names is no table
+    either: that is score/first_states.py's own rule for making one again, asked of it here. Once the files
+    have gone no table can be made, so the one there stands. tools/site_watch.py reads the result."""
+    out, cycle12 = spool / "first_states", rec["cycle"].removeprefix("cycle_")
+    path = out / f"first_{cycle12}.json"
+    if not path.exists() or not path.with_suffix(".csv.gz").exists():       # a record with no table is no table
+        return None
+    if files_here and not first_states.current(out, cycle12, rec):
+        return None
+    return json.loads(path.read_text(encoding="utf-8"))["rows"]
+
+
 def load_cycles(spool: Path) -> list[dict]:
     late = json.loads(LATE_COPIES.read_text(encoding="utf-8")) if LATE_COPIES.exists() else {"cycles": {}}
     cycles = []
@@ -185,6 +201,7 @@ def load_cycles(spool: Path) -> list[dict]:
                         "storage_class": shipped.get("storage_class"),
                         "local_files": files_dir.is_dir() and any(files_dir.iterdir()),
                         "deleted_locally_utc": ship.get("local_files_deleted_utc")},
+            "first_states": first_state_rows(spool, rec, files_dir.is_dir() and any(files_dir.iterdir())),
         })
         # Only ever a record that says no copy was made: a copy the witness verified stands as written.
         if rec["cycle"] in late["cycles"] and not man.get("verified") and not man.get("timestamp"):
@@ -263,9 +280,29 @@ def load_catalogue(spool: Path) -> list[dict]:
     return out
 
 
+def load_supgp(spool: Path) -> dict | None:
+    """The state of archive/supgp_pull.py, for tools/site_watch.py: how many snapshots of CelesTrak's
+    supplemental element sets are kept, the newest, when CelesTrak was last asked, how many updates it saw
+    and never kept, and the answer that stopped the puller if one has. None before its first pass."""
+    root = spool / "supgp"
+    if not (root / "state.json").exists():
+        return None
+    state = json.loads((root / "state.json").read_text(encoding="utf-8"))
+    snaps = sorted(root.glob("*/record.json"))
+    newest = json.loads(snaps[-1].read_text(encoding="utf-8")) if snaps else None
+    stop_path = root / "STOPPED.json"
+    stopped = json.loads(stop_path.read_text(encoding="utf-8")) if stop_path.exists() else None
+    lost = state.get("lost") or []
+    return {"snapshots": len(snaps), "asked_utc": state.get("asked_utc"),
+            "lost": {"count": len(lost), "last_utc": lost[-1]["utc"] if lost else None},
+            "newest": newest and {"fetched_utc": newest["fetched_utc"], "rows": newest["rows"],
+                                  "sha12": newest["sha256"][:12]},
+            "stopped": stopped and {"utc": stopped["utc"], "status": stopped["status"]}}
+
+
 def load_second_copy(spool: Path) -> dict | None:
-    """The shipper's last pass over the snapshots, scores and daily roots (archive/ship.py copy_derived):
-    when, how many files are kept, and how many could not be copied. None before the first pass."""
+    """The shipper's last pass over the snapshots, first-state tables, scores and daily roots (archive/ship.py
+    copy_derived): when, how many files are kept, and how many could not be copied. None before the first pass."""
     path = spool / "second_copy.json"
     if not path.exists():
         return None
@@ -396,6 +433,7 @@ def build_ledger(spool: Path, now: datetime, pack_base_url: str | None = None) -
         "coverage_24h": coverage_24h(data["ticks"], now),
         "last_heartbeat_utc": max(data["ticks"]).strftime("%Y-%m-%dT%H:%M:%SZ") if data["ticks"] else None,
         "second_copy": load_second_copy(spool),
+        "supgp": load_supgp(spool),
         "visibility": {"reports": data["scores"], "latest": data["scores"][0]["cycle"] if data["scores"] else None},
         "catalogue_snapshots": len(data["catalogue"]),
         "catalogue": data["catalogue"][:12],

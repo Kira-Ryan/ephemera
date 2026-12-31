@@ -10,6 +10,10 @@ snapshot, flagged "after_cycle" so the age bins are read accordingly. Cycles who
 (shipped to cold storage and deleted locally before they were scored) are listed in run.json under
 `skipped_no_files` every pass; nothing is skipped silently. Outputs go to `<spool>/score/`:
 `visibility_<sha12>.json`, `visibility_<sha12>_rows.json.gz`, `globe_<sha12>.json`, `run.json`.
+
+Before scoring, each pass also takes the first state of every file of every cycle still on the disk
+(score/first_states.py, into `<spool>/first_states/`). It comes first because it takes seconds and a
+cycle's files are gone a day after it was first seen, while scoring one cycle takes minutes.
 """
 from __future__ import annotations
 
@@ -23,6 +27,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import catalogue as cat  # noqa: E402
+import first_states  # noqa: E402
 import globe_pack  # noqa: E402
 import visibility  # noqa: E402
 
@@ -131,9 +136,10 @@ def main(argv: list[str] | None = None) -> int:
     handlers = [logging.FileHandler(args.log_file, encoding="utf-8")] if args.log_file else None
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s", handlers=handlers)
     while True:
+        first = first_states.one_pass(args.spool)
         result = one_pass(args.spool, args.max_cycles, args.workers, args.eval_step_min, args.limit)
         if args.once:
-            return 1 if result["errors"] else 0
+            return 1 if result["errors"] or first["errors"] else 0
         time.sleep(args.interval)
 
 

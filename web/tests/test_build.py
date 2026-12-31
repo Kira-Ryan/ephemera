@@ -168,6 +168,48 @@ def test_the_ledger_says_when_the_watcher_and_the_second_copy_last_ran(built, tm
     assert again["second_copy"] == {"as_of": "2026-09-01T11:45:00Z", "files": 7, "failed": 1}
 
 
+def test_the_ledger_says_what_the_celestrak_recorder_and_the_first_state_tables_hold(built, tmp_path):
+    """What tools/site_watch.py reads for the two things kept since 31 Dec 2026. The answer that stopped the
+    recorder is given as its code and time, never its text: this file is public.
+
+    Mutation: drop "supgp" from build_ledger or "first_states" from load_cycles and this fails."""
+    ledger, _, _ = built
+    assert ledger["supgp"] is None                       # the recorder has made no pass over this spool
+    assert {c["first_states"] for c in ledger["cycles"]} == {None}
+    spool = tmp_path / "spool"
+    for stamp, sha, rows in (("20260901T070000Z", "a3", 11182), ("20260901T091500Z", "b4", 11190)):
+        snap = spool / "supgp" / f"{stamp}_{sha * 6}"
+        snap.mkdir(parents=True)
+        (snap / "record.json").write_text(json.dumps({"fetched_utc": f"2026-09-01T{stamp[9:11]}:{stamp[11:13]}:00Z",
+                                                      "rows": rows, "sha256": sha * 32}))
+    (spool / "supgp" / "state.json").write_text(json.dumps({"asked_utc": "2026-09-01T11:20:00Z", "last_error": None}))
+    (spool / "first_states").mkdir()
+    (spool / "first_states" / "first_bbbbbbbbbbbb.json").write_text(json.dumps({"rows": 9050, "unreadable": []}))
+    (spool / "first_states" / "first_bbbbbbbbbbbb.csv.gz").write_bytes(b"the table")
+    (spool / "first_states" / "first_cccccccccccc.json").write_text(json.dumps({"rows": 8900}))     # a record and no table
+    (spool / "cycle_aaaaaaaaaaaa" / "files" / "one.gz").write_bytes(b"x")                           # files still on the disk,
+    made_from = {"schema": build.first_states.SCHEMA, "rows": 9000, "files_fingerprint": "of other files"}
+    (spool / "first_states" / "first_aaaaaaaaaaaa.json").write_text(json.dumps(made_from))          # and a table made from others
+    (spool / "first_states" / "first_aaaaaaaaaaaa.csv.gz").write_bytes(b"the table")
+    now = datetime(2026, 9, 1, 12, 0, tzinfo=timezone.utc)
+    again = build.build_ledger(spool, now)
+    assert again["supgp"] == {"snapshots": 2, "asked_utc": "2026-09-01T11:20:00Z", "stopped": None,
+                              "lost": {"count": 0, "last_utc": None},
+                              "newest": {"fetched_utc": "2026-09-01T09:15:00Z", "rows": 11190, "sha12": "b4" * 6}}
+    assert {c["cycle"][6:]: c["first_states"] for c in again["cycles"]} == {
+        "aaaaaaaaaaaa": None, "bbbbbbbbbbbb": 9050, "cccccccccccc": None, "eeeeeeeeeeee": None}
+    (spool / "supgp" / "STOPPED.json").write_text(json.dumps({
+        "utc": "2026-09-01T11:20:03Z", "status": 403, "url": "https://example.invalid/sup-gp.php", "body": "blocked: ..."}))
+    assert build.build_ledger(spool, now)["supgp"]["stopped"] == {"utc": "2026-09-01T11:20:03Z", "status": 403}
+    (spool / "supgp" / "state.json").write_text(json.dumps({"asked_utc": "2026-09-01T11:20:00Z", "lost": [
+        {"utc": "2026-09-01T03:10:00Z", "file_mtime": "a", "why": "head=b'<html>'"},
+        {"utc": "2026-09-01T05:15:00Z", "file_mtime": "b", "why": "replaced on CelesTrak before it was kept here"}]}))
+    assert build.build_ledger(spool, now)["supgp"]["lost"] == {"count": 2, "last_utc": "2026-09-01T05:15:00Z"}
+    (spool / "first_states" / "first_aaaaaaaaaaaa.json").write_text(json.dumps(
+        {**made_from, "files_fingerprint": build.first_states.fingerprint([])}))                    # made from what the record names
+    assert {c["cycle"][6:]: c["first_states"] for c in build.build_ledger(spool, now)["cycles"]}["aaaaaaaaaaaa"] == 9000
+
+
 def test_page_prints_the_uncomfortable_truths(built):
     """Mutation: drop the gap row styling/text, the loss count, or the cadence-hold figure -> red.
     The per-cycle rows live on the archive page; the front page carries the figures and the strip,

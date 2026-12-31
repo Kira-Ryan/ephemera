@@ -56,3 +56,16 @@ under thrust, and the age bins mix age with prediction horizon. What the run est
 the pipeline closes end to end on real data with no unreadable files and no propagation failures,
 and that the magnitudes are the expected ones (about a kilometre at fresh age, tens of kilometres
 within two days).
+
+## first_states.py - the first record of every file
+
+Run by `run.py` at the start of every pass, before scoring. For each cycle whose files are still on
+the disk it writes `<spool>/first_states/first_<sha12>.csv.gz`: one row per file with the satellite,
+the file's recorded SHA-256, the four header fields, and the first record as published (epoch,
+position, velocity, 21 covariance values). The numbers are the file's own text. Only the head of each
+stored file is read, so the SHA-256 is the poller's record and is not recomputed. A file that does
+not fit the format is named in `first_<sha12>.json` beside the table and the other rows are kept.
+
+```
+python score/first_states.py --spool Z:/ephemera/spool --out Z:/ephemera/dataset/first_states
+```
