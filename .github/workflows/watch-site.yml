@@ -41,7 +41,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           sparse-checkout: tools
-      - name: Check that all six jobs are still running
+      - name: Check that all seven jobs are still running
         env:
           MAX_SITE_AGE_H: ${{ inputs.max_site_age_h || '5' }}
           BUILD_COMMITTED: ${{ github.event.head_commit.timestamp }}

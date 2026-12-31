@@ -6,7 +6,7 @@ five hours after every build the server pushes. A failed run is the alert: GitHu
 the push belongs to. It reads the live ledger.json and nothing else, so it needs no secret and no way into
 the server.
 
-The server runs six jobs and any one can stop while the others go on publishing the site, so each job
+The server runs seven jobs and any one can stop while the others go on publishing the site, so each job
 has a check of its own. All but the first are measured against the moment the site was built: a server
 that is down is then one problem, not a list of them.
 
@@ -36,6 +36,9 @@ ON_DISK_H = 36.0        # its files are freed a day after it was first seen (24.
 SECOND_COPY_H = 6.0     # copied every 30 minutes
 COPY_SHOWN_H = 72.0     # the Wayback Machine can make a copy and show it only days later (31.8 with none shown)
 COPIES_IN_A_ROW = 3     # sets with no copy made; two in a row is ordinary, four was a refused login (14 Nov 2026)
+# These two have no history to sit above: the CelesTrak recorder first ran on 31 Dec 2026.
+SUPGP_ASKED_H = 6.0     # CelesTrak is asked every 2 h 5 min
+SUPGP_KEPT_H = 24.0     # its Starlink file was 1.5 h old when first asked
 
 
 def parse_utc(s: str) -> datetime:
@@ -72,6 +75,20 @@ def problems(ledger: dict, now: datetime, max_site_age_h: float = SITE_H) -> lis
     if stored > CATALOGUE_H:
         found.append(f"Catalogue: no new Space-Track snapshot for {stored:.1f} hours. A missed one cannot be fetched later.")
 
+    sup = ledger["supgp"]
+    if not sup:
+        found.append("CelesTrak: the recorder has never run on this server.")
+    elif sup["stopped"]:
+        found.append(f"CelesTrak: the recorder stopped itself on HTTP {sup['stopped']['status']} at {sup['stopped']['utc']}, "
+                     "as CelesTrak asks, and asks nothing more until someone has read supgp/STOPPED.json on the server "
+                     "and removed it.")
+    elif before_build(sup["asked_utc"]) > SUPGP_ASKED_H:
+        found.append(f"CelesTrak: the recorder last asked {before_build(sup['asked_utc']):.1f} hours before the build. "
+                     "An update that is missed cannot be fetched later.")
+    elif not sup["newest"] or before_build(sup["newest"]["fetched_utc"]) > SUPGP_KEPT_H:
+        since = f"for {before_build(sup['newest']['fetched_utc']):.1f} hours" if sup["newest"] else "yet"
+        found.append(f"CelesTrak: no new Starlink file kept {since}, though the recorder is asking.")
+
     settled = [c for c in cycles if c["status"] != "in-progress" and before_build(c["first_seen_utc"]) > SETTLED_H]
     whole = [c for c in settled if c["merkle_root"]]
     unshipped = [c for c in settled if not c["storage"]["bytes_stored"]]
@@ -87,7 +104,8 @@ def problems(ledger: dict, now: datetime, max_site_age_h: float = SITE_H) -> lis
     if lag > SECOND_COPY_H:
         found.append(f"Shipper: the second copy of the snapshots and scores was last checked {lag:.1f} hours before the build.")
     elif second["failed"]:
-        found.append(f"Shipper: {second['failed']} of {second['files']} snapshot, score or daily files could not be copied.")
+        found.append(f"Shipper: {second['failed']} of {second['files']} snapshot, first-state, score or daily files "
+                     "could not be copied.")
 
     # Only while the files are still on the disk: once they have gone, scoring needs a restore, and an
     # alert that nothing can clear is one nobody reads.
@@ -95,6 +113,19 @@ def problems(ledger: dict, now: datetime, max_site_age_h: float = SITE_H) -> lis
     unscored = [c for c in whole if c["cycle"] not in reported and c["storage"]["local_files"]]
     if unscored:
         found.append(f"Scorer: {names(unscored)} not scored after {SETTLED_H:.0f} hours. The files leave the disk after a day.")
+    # The scorer's loop also takes each file's first state, from a set whether or not it has a root.
+    untaken = [c for c in settled if c["status"] in ("complete", "gaps") and c["storage"]["local_files"]
+               and c["first_states"] is None]
+    if untaken:
+        found.append(f"Scorer: first states of {names(untaken)} not taken after {SETTLED_H:.0f} hours. "
+                     "The files leave the disk after a day.")
+    # No file had failed to fit the format in the 371 sets scored by 31 Dec 2026, so one that does is worth a look.
+    short = [c for c in settled if c["storage"]["local_files"] and c["first_states"] is not None
+             and c["first_states"] < c["files_recorded"]]
+    if short:
+        found.append(f"Scorer: first states of {names(short)} are short after {SETTLED_H:.0f} hours: "
+                     f"{short[0]['first_states']} of {short[0]['files_recorded']} files in the first. The files that did "
+                     "not fit the format are named on the server, and all of them leave the disk after a day.")
 
     unstamped = [c for c in whole if not c["ots"]["stamped"]]
     if unstamped:
@@ -145,7 +176,7 @@ def main(argv: list[str] | None = None) -> int:
     for p in found:
         print(("::error::" if os.environ.get("GITHUB_ACTIONS") else "PROBLEM: ") + p)
     if not found:
-        print(f"All six jobs are running. Site built {ledger['generated_utc']}, {len(ledger['cycles'])} sets.")
+        print(f"All seven jobs are running. Site built {ledger['generated_utc']}, {len(ledger['cycles'])} sets.")
     return 1 if found else 0
 
 

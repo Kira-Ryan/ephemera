@@ -1,4 +1,4 @@
-"""tools/site_watch.py: silent while all six jobs run, and one plain sentence for each that stops.
+"""tools/site_watch.py: silent while all seven jobs run, and one plain sentence for each that stops.
 
 The ledger under test is always built by web/build.py from a synthetic spool, never written by hand, so
 a field the site stops publishing breaks these tests rather than the alert. Each case breaks the spool
@@ -56,9 +56,14 @@ def running(root: Path, built: datetime = BUILT) -> Path:
             (d / "files" / "one.gz").write_bytes(b"x")
         (d / "cycle.json").write_text(json.dumps({
             "cycle": name(i), "manifest_sha256": "00" * 32, "first_seen_utc": utc(seen), "status": "complete",
-            "files_listed": 1, "files_recorded": 1, "files_failed": 0, "bytes_raw": 9, "merkle_root": f"{i:02d}" * 32}))
+            "files_listed": 1, "files_recorded": 1, "files_failed": 0, "bytes_raw": 9, "merkle_root": f"{i:02d}" * 32,
+            "files": []}))
         if i == 0:
             continue
+        (spool / "first_states").mkdir(exist_ok=True)       # made on the set's first day, and kept when its files go
+        (spool / "first_states" / f"first_{name(i)[6:]}.json").write_text(json.dumps({
+            "schema": build.first_states.SCHEMA, "rows": 1, "files_fingerprint": build.first_states.fingerprint([])}))
+        (spool / "first_states" / f"first_{name(i)[6:]}.csv.gz").write_bytes(b"the table")
         (d / "ship.json").write_text(json.dumps({"shipped": {"bytes": 9, "storage_class": "DEEP_ARCHIVE"}}))
         (d / "witness.json").write_text(json.dumps({
             "ots": {"stamped_utc": utc(seen)}, "wayback": {"manifest": {"verified": True, "timestamp": "1"}, "samples": {}}}))
@@ -70,6 +75,10 @@ def running(root: Path, built: datetime = BUILT) -> Path:
     (spool / "gp" / "s").mkdir(parents=True)
     (spool / "gp" / "s" / "record.json").write_text(json.dumps({
         "fetched_utc": utc(built - timedelta(hours=3)), "records": 1, "sha256": "ab" * 32}))
+    (spool / "supgp" / "s").mkdir(parents=True)
+    (spool / "supgp" / "s" / "record.json").write_text(json.dumps({
+        "fetched_utc": utc(built - timedelta(hours=3)), "rows": 1, "sha256": "cd" * 32}))
+    (spool / "supgp" / "state.json").write_text(json.dumps({"asked_utc": utc(built - timedelta(hours=1))}))
     (spool / "second_copy.json").write_text(json.dumps({
         "as_of": utc(built - timedelta(minutes=20)), "files": 7, "copied": 0, "failed": []}))
     (spool / "heartbeats.jsonl").write_text("".join(
@@ -91,6 +100,10 @@ def test_nothing_is_said_while_everything_runs(tmp_path):
         if age + 14.5 > 24.5:
             shutil.rmtree(spool / name(i) / "files")
     edit(spool / "gp" / "s" / "record.json", lambda r: r.update(fetched_utc=utc(BUILT - timedelta(hours=12.3))))
+    edit(spool / "supgp" / "s" / "record.json", lambda r: r.update(fetched_utc=utc(BUILT - timedelta(hours=23.9))))
+    edit(spool / "supgp" / "state.json", lambda r: r.update(asked_utc=utc(BUILT - timedelta(hours=5.9))))
+    (spool / "first_states" / f"first_{name(4)[6:]}.json").unlink()     # no table, and no files left to make one from
+    edit(spool / "first_states" / f"first_{name(3)[6:]}.json", lambda r: r.update(rows=0))     # nor to mend a short one
     edit(spool / name(0) / "cycle.json", lambda r: r.update(status="in-progress", merkle_root=None))
     copies(spool, WRONG_FILE, 1, 2)
     assert found(spool) == []
@@ -138,6 +151,14 @@ def leave_pull_unfinished(s: Path) -> None:
     (s / name(4) / "files" / "one.gz").write_bytes(b"x")
 
 
+def interrupt_for_good(s: Path) -> None:
+    """A pull that was stopped and never taken up again, its files kept. No table is made from a set that is
+    not final, so the alert has one thing to say about it, not two."""
+    edit(s / name(4) / "cycle.json", lambda r: r.update(status="interrupted", merkle_root=None))
+    (s / name(4) / "files" / "one.gz").write_bytes(b"x")
+    (s / "first_states" / f"first_{name(4)[6:]}.json").unlink()
+
+
 STOPPED = {
     "watcher dead": ("Watcher: no heartbeat for 3.0 hours", lambda s: (s / "heartbeats.jsonl").write_text(
         json.dumps({"utc": utc(BUILT - timedelta(hours=3))}) + "\n")),
@@ -147,12 +168,27 @@ STOPPED = {
     "shipper dead": ("Shipper: 2 sets (000000000002, 000000000003) not in cold storage", stop_shipper),
     "cold copy out of date": ("Shipper: 1 set (000000000003) still on the disk after 36 hours", outdate_cold_copy),
     "pull never finished": ("Shipper: 1 set (000000000004) still on the disk after 36 hours", leave_pull_unfinished),
+    "pull interrupted for good": ("Shipper: 1 set (000000000004) still on the disk after 36 hours", interrupt_for_good),
     "second copy stale": ("Shipper: the second copy of the snapshots and scores was last checked 7.0 hours", lambda s: edit(
         s / "second_copy.json", lambda r: r.update(as_of=utc(BUILT - timedelta(hours=7))))),
     "second copy never made": ("Shipper: the second copy", lambda s: (s / "second_copy.json").unlink()),
-    "second copy failing": ("Shipper: 1 of 7 snapshot, score or daily files could not be copied", lambda s: edit(
+    "second copy failing": ("Shipper: 1 of 7 snapshot, first-state, score or daily files could not be copied", lambda s: edit(
         s / "second_copy.json", lambda r: r.update(failed=["gp/s/gp.json.gz"]))),
     "scorer dead": ("Scorer: 1 set (000000000002) not scored", drop_scores),
+    "first states not taken": ("Scorer: first states of 1 set (000000000002) not taken after 12 hours", lambda s: (
+        s / "first_states" / f"first_{name(2)[6:]}.json").unlink()),
+    "first states of other files": ("Scorer: first states of 1 set (000000000002) not taken after 12 hours", lambda s: edit(
+        s / "first_states" / f"first_{name(2)[6:]}.json", lambda r: r.update(files_fingerprint="of the files before a second pull"))),
+    "first states short": ("Scorer: first states of 1 set (000000000002) are short after 12 hours: 0 of 1 files", lambda s: edit(
+        s / "first_states" / f"first_{name(2)[6:]}.json", lambda r: r.update(rows=0))),
+    "celestrak recorder never ran": ("CelesTrak: the recorder has never run", lambda s: shutil.rmtree(s / "supgp")),
+    "celestrak recorder stopped": ("CelesTrak: the recorder stopped itself on HTTP 403 at 2026-12-26T09:00:00Z", lambda s: (
+        s / "supgp" / "STOPPED.json").write_text(json.dumps({"utc": "2026-12-26T09:00:00Z", "status": 403, "url": "u", "body": "b"}))),
+    "celestrak recorder dead": ("CelesTrak: the recorder last asked 7.0 hours before the build", lambda s: edit(
+        s / "supgp" / "state.json", lambda r: r.update(asked_utc=utc(BUILT - timedelta(hours=7))))),
+    "celestrak nothing new": ("CelesTrak: no new Starlink file kept for 25.0 hours", lambda s: edit(
+        s / "supgp" / "s" / "record.json", lambda r: r.update(fetched_utc=utc(BUILT - timedelta(hours=25))))),
+    "celestrak nothing kept": ("CelesTrak: no new Starlink file kept yet", lambda s: shutil.rmtree(s / "supgp" / "s")),
     "witness dead": ("Witness: 1 set (000000000002) not stamped", lambda s: (s / name(2) / "witness.json").unlink()),
     "stamping broken": ("Witness: 1 set (000000000002) not stamped", lambda s: edit(
         s / name(2) / "witness.json", lambda w: w.update(ots={}))),
@@ -192,7 +228,7 @@ def test_the_run_fails_only_when_something_is_wrong(tmp_path, monkeypatch, capsy
     url = f"http://127.0.0.1:{srv.server_address[1]}/ledger.json"
     try:
         assert site_watch.main(["--url", url]) == 0
-        assert "All six jobs are running" in capsys.readouterr().out
+        assert "All seven jobs are running" in capsys.readouterr().out
         monkeypatch.setenv("GITHUB_ACTIONS", "true")
         assert site_watch.main(["--url", url, "--max-site-age-h", "0"]) == 1      # how the email is tested
         assert "::error::The site was last built" in capsys.readouterr().out
