@@ -1,6 +1,6 @@
 {
  "schema": 2,
- "generated_utc": "2027-01-01T10:33:42Z",
+ "generated_utc": "2027-01-01T14:34:13Z",
  "poller": "A (a datacentre host in the EU; the home poller was retired on 3 Oct 2026)",
  "method": "built from each cycle's cycle.json, witness.json and ship.json in the poller's spool; coverage is the fraction of the last 24 h's minutes with a watcher heartbeat under 10 minutes old; a cadence hold is a manifest first-seen gap over 9 h; source bytes are the responses as served, stored bytes are the gzipped archive objects the shipper recorded; a block is the lowest in the cycle's own proof; a copy marked found later was located in the Wayback index afterwards and hashed against the record (probe P10)",
  "totals": {
@@ -17,23 +17,23 @@
   "cadence_unobserved": 3
  },
  "coverage_24h": 1.0,
- "last_heartbeat_utc": "2027-01-01T10:32:39Z",
+ "last_heartbeat_utc": "2027-01-01T14:32:47Z",
  "second_copy": {
-  "as_of": "2027-01-01T10:25:39Z",
-  "files": 3508,
+  "as_of": "2027-01-01T14:29:04Z",
+  "files": 3516,
   "failed": 0
  },
  "supgp": {
-  "snapshots": 10,
-  "asked_utc": "2027-01-01T10:07:12Z",
+  "snapshots": 12,
+  "asked_utc": "2027-01-01T14:19:52Z",
   "lost": {
    "count": 0,
    "last_utc": null
   },
   "newest": {
-   "fetched_utc": "2027-01-01T10:07:16Z",
-   "rows": 11132,
-   "sha12": "362bf5c40ff3"
+   "fetched_utc": "2027-01-01T14:19:55Z",
+   "rows": 11134,
+   "sha12": "e3999888707a"
   },
   "stopped": null
  },
@@ -75626,8 +75626,18 @@
   ],
   "latest": "cycle_e50d38c3358a"
  },
- "catalogue_snapshots": 1178,
+ "catalogue_snapshots": 1180,
  "catalogue": [
+  {
+   "fetched_utc": "2027-01-01T12:47:53Z",
+   "records": 13103,
+   "sha12": "402545b8d880"
+  },
+  {
+   "fetched_utc": "2027-01-01T10:46:53Z",
+   "records": 13103,
+   "sha12": "94134e304fe1"
+  },
   {
    "fetched_utc": "2027-01-01T08:44:13Z",
    "records": 13103,
@@ -75677,16 +75687,6 @@
    "fetched_utc": "2026-12-31T06:02:23Z",
    "records": 13103,
    "sha12": "88d47bc22784"
-  },
-  {
-   "fetched_utc": "2026-12-31T03:57:15Z",
-   "records": 13103,
-   "sha12": "77cc5750ab6c"
-  },
-  {
-   "fetched_utc": "2026-12-31T01:53:53Z",
-   "records": 13103,
-   "sha12": "d86009310516"
   }
  ],
  "cycles": [
