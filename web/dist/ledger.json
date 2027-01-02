@@ -1,12 +1,12 @@
 {
  "schema": 2,
- "generated_utc": "2027-01-02T02:35:20Z",
+ "generated_utc": "2027-01-02T06:35:31Z",
  "poller": "A (a datacentre host in the EU; the home poller was retired on 3 Oct 2026)",
  "method": "built from each cycle's cycle.json, witness.json and ship.json in the poller's spool; coverage is the fraction of the last 24 h's minutes with a watcher heartbeat under 10 minutes old; a cadence hold is a manifest first-seen gap over 9 h; source bytes are the responses as served, stored bytes are the gzipped archive objects the shipper recorded; a block is the lowest in the cycle's own proof; a copy marked found later was located in the Wayback index afterwards and hashed against the record (probe P10)",
  "totals": {
   "cycles": 383,
   "complete": 382,
-  "attested": 381,
+  "attested": 382,
   "witness_defects": 28,
   "bytes_raw": 8675231211798,
   "bytes_stored": 3566251038720,
@@ -17,23 +17,23 @@
   "cadence_unobserved": 3
  },
  "coverage_24h": 1.0,
- "last_heartbeat_utc": "2027-01-02T02:33:59Z",
+ "last_heartbeat_utc": "2027-01-02T06:34:07Z",
  "second_copy": {
-  "as_of": "2027-01-02T02:06:40Z",
-  "files": 3547,
+  "as_of": "2027-01-02T06:08:09Z",
+  "files": 3555,
   "failed": 0
  },
  "supgp": {
-  "snapshots": 17,
-  "asked_utc": "2027-01-02T00:49:43Z",
+  "snapshots": 19,
+  "asked_utc": "2027-01-02T05:00:42Z",
   "lost": {
    "count": 0,
    "last_utc": null
   },
   "newest": {
-   "fetched_utc": "2027-01-02T00:49:44Z",
-   "rows": 11134,
-   "sha12": "2708598dd7a6"
+   "fetched_utc": "2027-01-02T05:00:44Z",
+   "rows": 11131,
+   "sha12": "75b531090e96"
   },
   "stopped": null
  },
@@ -76035,8 +76035,18 @@
   ],
   "latest": "cycle_a45046f116e9"
  },
- "catalogue_snapshots": 1185,
+ "catalogue_snapshots": 1187,
  "catalogue": [
+  {
+   "fetched_utc": "2027-01-02T05:07:45Z",
+   "records": 13103,
+   "sha12": "fc1bc10ef4cc"
+  },
+  {
+   "fetched_utc": "2027-01-02T03:04:53Z",
+   "records": 13103,
+   "sha12": "7627f74d8dc0"
+  },
   {
    "fetched_utc": "2027-01-02T00:59:53Z",
    "records": 13103,
@@ -76086,16 +76096,6 @@
    "fetched_utc": "2027-01-01T04:37:53Z",
    "records": 13103,
    "sha12": "d621c0401f91"
-  },
-  {
-   "fetched_utc": "2027-01-01T02:34:30Z",
-   "records": 13103,
-   "sha12": "2797c95d1849"
-  },
-  {
-   "fetched_utc": "2027-01-01T00:32:44Z",
-   "records": 13103,
-   "sha12": "6cf40ac7b9b6"
   }
  ],
  "cycles": [
@@ -76112,7 +76112,7 @@
    "merkle_root": "7a59b2e5e759a398dd41973e56af586ec696a081932acacdabb15599c7f3a74f",
    "ots": {
     "stamped": true,
-    "attested_block": null,
+    "attested_block": 982695,
     "proof": "proofs/a45046f116e9/root.txt.ots"
    },
    "wayback": {
